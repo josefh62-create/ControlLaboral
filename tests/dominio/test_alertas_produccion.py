@@ -311,3 +311,15 @@ def test_al11_sin_umbral_configurado_no_alerta_y_valores_negativos_se_rechazan()
     assert evaluar_umbral_interno(99 * H, None, CTX, sujeto="extra_semanal") is None
     with pytest.raises(ValueError):
         evaluar_umbral_interno(-1, 9 * H, CTX, sujeto="extra_semanal")
+
+
+# --- AL12 por motivo: lo que compone el motor (T7) cuando falta o es ambiguo un dato ----------------------------
+
+def test_alertas_de_motivos_abre_un_al12_por_motivo_distinto_y_ordenado():
+    from Dominio.alertas import alertas_de_motivos
+
+    alertas = alertas_de_motivos(["falta:b", "falta:a", "falta:b"], CTX)
+    assert [(a.codigo, a.sujeto, a.severidad) for a in alertas] == [
+        ("AL12", "falta:a", "calculo_pendiente"), ("AL12", "falta:b", "calculo_pendiente"),
+    ]
+    assert all(a.bloquea_cierre for a in alertas) and alertas_de_motivos([], CTX) == ()

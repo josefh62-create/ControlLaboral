@@ -287,6 +287,11 @@ def alertas_de_segmentacion(resultado, ctx: ContextoAlerta) -> tuple[Alerta, ...
     return tuple(por_dia + _de_codigos_y_motivos(resultado.alertas, resultado.motivos, ctx, cubiertas))
 
 
+def alertas_de_motivos(motivos, ctx: ContextoAlerta) -> tuple[Alerta, ...]:
+    """AL12 por cada motivo distinto (dato faltante, ambiguo o invalido) para saber que dato falta."""
+    return tuple(_alerta(ctx, AL12, sujeto=m) for m in sorted(set(motivos)))
+
+
 def alertas_de_infracciones(infracciones, ctx: ContextoAlerta, dia_logico: date) -> tuple[Alerta, ...]:
     """AL13 (T1): una alerta critica por prohibicion violada; el sujeto es el codigo de la infraccion."""
     return tuple(
