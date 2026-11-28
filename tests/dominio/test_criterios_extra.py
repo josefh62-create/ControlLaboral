@@ -450,3 +450,69 @@ def test_q_f_una_semana_sin_cambio_de_tope_no_consulta_la_politica_de_transicion
     versiones = tuple(v for v in BASE if v.clave != n.POLITICA_SEMANA_TRANSICION)
     asig = semana_asignada(LUN_2027, exacto(), versiones=versiones)
     assert asig.provisional is False and asig.motivos == ()
+
+
+# --- Q-O: el remanente se reparte hacia atras, turno por turno, sin pasar el tope diario del art. 66 ---------
+
+LUN_2029 = date(2029, 1, 1)
+LUN_2030 = date(2030, 1, 7)
+TURNOS_12H = {d: [(7, 19)] for d in range(4)}  # 4 turnos de 12 h = 48 h
+
+
+def _extra_por_dia(asig):
+    por_dia = {}
+    for p in extras(asig):
+        por_dia[p.segmento.dia_logico] = por_dia.get(p.segmento.dia_logico, 0) + p.segmento.intervalo.duracion
+    return {d: s // H for d, s in por_dia.items()}
+
+
+def _turnos(lunes, **kw):
+    return semana_asignada(lunes, exacto(TURNOS_12H), TURNOS_12H, **kw)
+
+
+def test_q_o_2029_el_remanente_llena_el_ultimo_turno_hasta_4_h_y_luego_el_anterior():
+    asig = _turnos(LUN_2029)
+    assert asig.extra_s == 6 * H
+    assert _extra_por_dia(asig) == {dia_de(LUN_2029, 3): 4, dia_de(LUN_2029, 2): 2}
+    assert all(p.origen == ORIGEN_REMANENTE for p in extras(asig))
+
+
+def test_q_o_2030_son_4_h_en_cada_uno_de_los_dos_ultimos_turnos():
+    asig = _turnos(LUN_2030)
+    assert _extra_por_dia(asig) == {dia_de(LUN_2030, 3): 4, dia_de(LUN_2030, 2): 4}
+
+
+def test_q_o_con_extra_que_cabe_en_el_ultimo_turno_nada_se_reparte_hacia_atras():
+    asig = _turnos(LUN_2027)  # 2 h
+    assert _extra_por_dia(asig) == {dia_de(LUN_2027, 3): 2}
+
+
+def test_q_o_el_tope_diario_sale_de_la_norma_versionada_no_de_una_constante():
+    tres_horas = tuple(v for v in BASE if v.clave != n.ART66_DIARIO_S) + (
+        VersionParametro(n.ART66_DIARIO_S, 3 * H, Vigencia(date(2026, 5, 1)), "prueba"),
+    )
+    asig = _turnos(LUN_2030, versiones=tres_horas)  # 8 h con tope de 3 h al dia: 3 + 3 + 2
+    assert _extra_por_dia(asig) == {dia_de(LUN_2030, 3): 3, dia_de(LUN_2030, 2): 3, dia_de(LUN_2030, 1): 2}
+
+
+def test_q_o_la_extra_del_exceso_diario_consume_el_cupo_del_dia_antes_del_remanente():
+    trabajado = {**exacto(TURNOS_12H), 3: [(7, 22)]}  # 3 h de exceso el ultimo dia; 51 h; extra 11 h
+    asig = semana_asignada(LUN_2030, trabajado, TURNOS_12H)
+    assert asig.extra_s == 11 * H
+    assert _extra_por_dia(asig) == {dia_de(LUN_2030, 3): 4, dia_de(LUN_2030, 2): 4, dia_de(LUN_2030, 1): 3}
+    assert sum(p.segmento.intervalo.duracion for p in extras(asig, ORIGEN_EXCESO)) == 3 * H
+
+
+def test_q_o_respeta_los_dias_por_semana_y_lo_que_no_cabe_se_conserva_para_alertar():
+    seis = {d: [(7, 19)] for d in range(6)}  # 72 h; extra 32 h en 2030: solo caben 4 dias x 4 h
+    asig = semana_asignada(LUN_2030, exacto(seis), seis)
+    por_dia = _extra_por_dia(asig)
+    assert asig.extra_s == 32 * H  # el total no cambia
+    # primero se llenan 4 dias al tope (4 h); no se abre un 5.o dia con extra y lo que no cabe se acumula al final
+    assert [por_dia.get(dia_de(LUN_2030, d), 0) for d in range(6)] == [0, 0, 4, 4, 12, 12]
+
+
+def test_q_o_sin_tope_diario_resuelto_conserva_el_comportamiento_anterior_y_deja_alertar_a_los_tramos():
+    sin_tope = tuple(v for v in BASE if v.clave != n.ART66_DIARIO_S)
+    asig = _turnos(LUN_2030, versiones=sin_tope)
+    assert _extra_por_dia(asig) == {dia_de(LUN_2030, 3): 8}

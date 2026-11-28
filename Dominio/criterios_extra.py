@@ -12,6 +12,8 @@ de parametro, sin tocar el resto (plan 5.2-4). Hoy existe `semanal_con_acuerdo`:
    se divide exactamente: la extra son sus ultimos segundos. Si la extra supera todo el exceso (solo ocurre
    cuando el horario acordado rebasa el tope), el remanente se asigna a los ultimos minutos programados de
    la semana, en orden cronologico inverso, con la alerta AL15. El tiempo nunca se pierde ni se bloquea.
+   Q-O (28/11/2026): ese remanente se reparte turno por turno hacia atras sin pasar el tope diario del art. 66 ni
+   sus dias por semana (`resolver_vigente`); lo que no cabe va al final y `tramos_extra` lo marca pendiente + AL05.
 3. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo, semana sin resolver) NO se inventa. La
    semana de transicion (el tope cambia dentro de la semana, P-34) se trata segun la politica versionada
    `POLITICA_SEMANA_TRANSICION` (Q-F): acotada (tope menor = extra posible, sobre el tope mayor = segura, franja
@@ -165,13 +167,69 @@ def _asignar_de_atras(confirmados, indices, restante, tomado, origen) -> int:
     return restante
 
 
-def _repartir(confirmados: list[Segmento], extra_s: int):
-    """Piezas cronologicas con la extra en el exceso mas reciente y, si sobra, en lo programado mas tardio."""
+def _cupos_art66(versiones, segmento: Segmento):
+    """(tope diario, dias por semana) del art. 66 en la fecha del segmento, o None si no se pueden resolver."""
+    try:
+        return (
+            resolver_vigente(versiones, n.ART66_DIARIO_S, segmento.fecha_real).valor,
+            resolver_vigente(versiones, n.ART66_DIAS_SEMANA, segmento.fecha_real).valor,
+        )
+    except _ERRORES_DE_CONFIGURACION:
+        return None
+
+
+def _remanente_hacia_atras(confirmados, programados, restante, tomado, uso_dia, versiones) -> int:
+    """Reparte el remanente turno por turno, del ultimo al primero, sin pasar el tope diario del art. 66 (Q-O).
+
+    Llena el ultimo dia programado hasta su tope, luego el anterior, y asi sucesivamente, sin abrir mas dias con
+    extra que los permitidos por semana. El tope sale de la norma versionada (`resolver_vigente`). Un segmento sin
+    tope resoluble se deja para la segunda pasada. Devuelve lo que no cupo.
+    """
+    for i in reversed(programados):
+        if restante <= 0:
+            break
+        s = confirmados[i]
+        cupos = _cupos_art66(versiones, s)
+        if cupos is None:
+            continue
+        tope_dia, dias_max = cupos
+        dia = s.dia_logico
+        if uso_dia.get(dia, 0) == 0 and sum(1 for v in uso_dia.values() if v > 0) >= dias_max:
+            continue
+        propio = tomado.get(i, (0, ORIGEN_REMANENTE))[0]
+        tomo = min(restante, s.intervalo.duracion - propio, tope_dia - uso_dia.get(dia, 0))
+        if tomo <= 0:
+            continue
+        tomado[i] = (propio + tomo, ORIGEN_REMANENTE)
+        uso_dia[dia] = uso_dia.get(dia, 0) + tomo
+        restante -= tomo
+    return restante
+
+
+def _repartir(confirmados: list[Segmento], extra_s: int, versiones=()):
+    """Piezas cronologicas: la extra va al exceso mas reciente y el remanente a lo programado, hacia atras.
+
+    Remanente (Q-O, decision del propietario 28/11/2026; regla por validar con el asesor laboral): se reparte
+    del ultimo turno hacia el primero sin pasar el tope diario del art. 66 ni sus dias por semana. Solo lo que
+    todavia no cabe se asigna a los ultimos minutos programados (primero las horas finales) para que
+    `tramos_extra` lo marque pendiente de clasificacion con AL05: el tiempo nunca se pierde.
+    """
     excesos = [i for i, s in enumerate(confirmados) if s.clase != CLASE_DENTRO]
     programados = [i for i, s in enumerate(confirmados) if s.clase == CLASE_DENTRO]
     tomado: dict[int, tuple[int, str]] = {}
     sobrante = _asignar_de_atras(confirmados, excesos, extra_s, tomado, ORIGEN_EXCESO)
-    _asignar_de_atras(confirmados, programados, sobrante, tomado, ORIGEN_REMANENTE)
+    uso_dia: dict = {}
+    for i, (tomo, _) in tomado.items():
+        uso_dia[confirmados[i].dia_logico] = uso_dia.get(confirmados[i].dia_logico, 0) + tomo
+    sobrante = _remanente_hacia_atras(confirmados, programados, sobrante, tomado, uso_dia, versiones)
+    for i in reversed(programados):  # lo que no cabe: a lo programado mas tardio que siga libre
+        if sobrante <= 0:
+            break
+        propio = tomado.get(i, (0, ORIGEN_REMANENTE))[0]
+        tomo = min(sobrante, confirmados[i].intervalo.duracion - propio)
+        if tomo > 0:
+            tomado[i] = (propio + tomo, ORIGEN_REMANENTE)
+            sobrante -= tomo
     piezas = []
     for i, s in enumerate(confirmados):
         if i not in tomado:
@@ -182,7 +240,7 @@ def _repartir(confirmados: list[Segmento], extra_s: int):
         if corte > s.intervalo.inicio:
             piezas.append(PiezaAsignada(replace(s, intervalo=Intervalo(s.intervalo.inicio, corte)), ORDINARIO))
         piezas.append(PiezaAsignada(replace(s, intervalo=Intervalo(corte, s.intervalo.fin)), EXTRA, origen))
-    return piezas, sobrante > 0
+    return piezas, any(origen == ORIGEN_REMANENTE for _, origen in tomado.values())
 
 
 def _pendiente_los_primeros(piezas: list[PiezaAsignada], segundos: int, motivo: str) -> list[PiezaAsignada]:
@@ -228,7 +286,7 @@ class SemanalConAcuerdo:
         else:
             menor, mayor = topes
             total = sum(s.intervalo.duracion for s in confirmados)
-            piezas, uso_remanente = _repartir(confirmados, max(0, total - menor))
+            piezas, uso_remanente = _repartir(confirmados, max(0, total - menor), versiones)
             if uso_remanente:
                 alertas.add(AL15)
             if menor != mayor:  # transicion: la extra segura es la mas reciente; el resto espera criterio

@@ -2,8 +2,7 @@
 
 Datos sinteticos. Vigilantes (propietario, 28/11/2026): turnos fijos de 12 h, 4 turnos y 3 dias de descanso por
 semana (48 h), de dia y de noche; comida computable (art. 64) cuando no pueden salir del lugar. Extra semanal
-esperada 2027-2030: 2/4/6/8 h. La DISTRIBUCION de esa extra dentro de la semana (que parte queda fuera del art. 66)
-depende de una decision pendiente del propietario (Q-O): ver los `xfail` estrictos de abajo."""
+esperada 2027-2030: 2/4/6/8 h, repartida hacia atras turno por turno sin pasar 4 h/dia (Q-O, 28/11/2026)."""
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 
@@ -168,36 +167,35 @@ def test_vigilante_noche_cruza_la_medianoche_con_jornada_logica_y_sin_duplicar_m
     assert r.confirmado_s == 48 * H and not r.otras_semanas  # el turno del jueves termina el viernes: misma semana
 
 
-# --- Decision pendiente Q-O: distribucion de la extra de los turnos fijos dentro de la semana -------------------------------
+# --- Q-O (propietario, 28/11/2026): la extra se reparte hacia atras, turno por turno, sin pasar 4 h/dia ---------------
 
 def _fuera_de_distribucion(r):
     return r.extra.total_s(CAT_PENDIENTE) / H
 
 
-@pytest.mark.parametrize("anio", [2027, 2028])
-def test_turnos_de_dia_2027_y_2028_no_quedan_minutos_fuera_del_art_66(anio):
-    assert _fuera_de_distribucion(_vigilante(LUNES[anio], False)) == 0
+def _extra_por_dia(r):
+    por_dia = {}
+    for c in r.extra.segmentos:
+        if c.categoria in (CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE):
+            d = c.segmento.dia_logico
+            por_dia[d] = por_dia.get(d, 0) + c.segmento.intervalo.duracion
+    return {d: v / H for d, v in por_dia.items()}
 
 
-@pytest.mark.xfail(strict=True, reason="Q-O abierta: hoy el remanente se asigna a los ultimos minutos programados "
-                   "(plan 5.2), todo en el ultimo turno; con tope de 4 h/dia quedan 2 h (2029) y 4 h (2030) fuera del art. 66")
-@pytest.mark.parametrize("anio", [2029, 2030])
-def test_expectativa_del_propietario_turnos_de_dia_no_quedan_minutos_fuera_del_art_66(anio):
-    assert _fuera_de_distribucion(_vigilante(LUNES[anio], False)) == 0
+@pytest.mark.parametrize("noche", [False, True], ids=["dia", "noche"])
+@pytest.mark.parametrize("anio", sorted(LUNES))
+def test_q_o_ningun_minuto_de_los_turnos_fijos_queda_fuera_de_la_distribucion_art_66(anio, noche):
+    r = _vigilante(LUNES[anio], noche)
+    assert _fuera_de_distribucion(r) == 0 and r.extra.total_s(CAT_TRIPLE) == 0
+    assert r.extra.total_s(CAT_DOBLE) / H == EXTRA_ESPERADA[anio]
+    assert not [a for a in r.alertas if a.codigo == "AL05"]
 
 
-@pytest.mark.xfail(strict=True, reason="Q-O abierta: el propietario espera 1 h fuera de la distribucion del art. 66 "
-                   "en 2030 de noche (pendiente, Q-G); el criterio actual deja 4 h")
-def test_expectativa_del_propietario_noche_2030_tiene_1_h_fuera_de_la_distribucion_art_66():
-    r = _vigilante(LUN_2030, True)
-    assert _fuera_de_distribucion(r) == 1 and r.extra_s == 8 * H
-
-
-def test_caracterizacion_hoy_el_remanente_se_concentra_en_el_ultimo_turno_y_nada_se_pierde():
-    for anio, pendiente in {2027: 0, 2028: 0, 2029: 2, 2030: 4}.items():
-        for noche in (False, True):
-            r = _vigilante(LUNES[anio], noche)
-            assert _fuera_de_distribucion(r) == pendiente
-            assert r.extra.total_s(CAT_DOBLE) / H == EXTRA_ESPERADA[anio] - pendiente and r.extra.total_s(CAT_TRIPLE) == 0
-            if pendiente:
-                assert any(a.codigo == "AL05" and a.sujeto == "distribucion_art66_diaria" for a in r.alertas)
+@pytest.mark.parametrize("noche", [False, True], ids=["dia", "noche"])
+def test_q_o_la_extra_se_coloca_del_ultimo_turno_hacia_atras_con_4_h_por_turno(noche):
+    esperado = {2027: [2], 2028: [4], 2029: [4, 2], 2030: [4, 4]}  # del ultimo turno hacia el primero
+    for anio, horas in esperado.items():
+        lunes = LUNES[anio]
+        r = _vigilante(lunes, noche)
+        turnos_atras = [_extra_por_dia(r).get(lunes + timedelta(days=d), 0) for d in (3, 2, 1, 0)]
+        assert turnos_atras == horas + [0] * (4 - len(horas)), anio
