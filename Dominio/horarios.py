@@ -14,7 +14,7 @@ resultado es provisional (AL12) y NO se inventan 8 h ni 48 h (P-33).
 """
 
 from dataclasses import dataclass, replace
-from datetime import date, tzinfo
+from datetime import date, timedelta, tzinfo
 from types import MappingProxyType
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -173,6 +173,40 @@ def fin_de_jornada_previa(horarios, zona: tzinfo | None = None):
         return instante_local(fecha, ultimo, ZoneInfo(horario.zona)) if ultimo > 86_400 else None
 
     return fin
+
+
+def _inicio_de_jornada(horarios, fecha: date) -> int | None:
+    """Instante (epoch) en que empieza el primer turno programado de `fecha`, o None."""
+    try:
+        horario = resolver_horario(horarios, fecha)
+    except HorarioAmbiguo:
+        return None
+    dia = horario.dias.get(fecha.weekday()) if horario else None
+    if dia is None:
+        return None
+    return instante_local(fecha, min(i.inicio for i in dia.intervalos), ZoneInfo(horario.zona))
+
+
+def dia_logico_de_checada(horarios):
+    """Funcion `Checada -> date` con el dia logico (turno) de una checada para la paridad de duplicados.
+
+    Una checada de la madrugada pertenece al turno del dia anterior si ese turno cruza la medianoche y la checada
+    cae antes de la mitad entre su fin programado y el inicio del turno del propio dia (la salida con retraso sigue
+    siendo del turno anterior); en cualquier otro caso es su fecha local. Solo agrupa: nada se descarta.
+    """
+    fin_previa = fin_de_jornada_previa(horarios)
+
+    def dia(checada) -> date:
+        fecha = checada.fecha_local
+        previo = fecha - timedelta(days=1)
+        fin = fin_previa(previo)
+        if fin is None:
+            return fecha
+        inicio_hoy = _inicio_de_jornada(horarios, fecha)
+        corte = fin if inicio_hoy is None else fin + max(0, inicio_hoy - fin) // 2
+        return previo if checada.instante_s <= corte else fecha
+
+    return dia
 
 
 # ---------------------------------------------------------------------------

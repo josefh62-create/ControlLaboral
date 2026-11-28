@@ -302,3 +302,40 @@ def test_i2_fin_de_jornada_previa_ignora_horarios_ambiguos():
     a = horario({0: dia(bloque(22, 29))}, codigo="A")
     b = horario({0: dia(bloque(22, 28))}, codigo="B")
     assert fin_de_jornada_previa([a, b])(date(2027, 1, 4)) is None
+
+
+# --- Dia logico de una checada (turnos que cruzan la medianoche) ---------------------------------------------
+
+def _horario_nocturno():
+    dia = DiaHorario((Intervalo(19 * 3600, 31 * 3600),))
+    return Horario("N", Vigencia(date(2026, 1, 1)), "nocturna", "America/Mexico_City", {d: dia for d in range(4)},
+                   frozenset({4, 5, 6}), "AEI")
+
+
+def _checada_en(dia, h, m=0):
+    from datetime import datetime
+
+    from Dominio.checadas import Checada
+
+    return Checada(f"c-{dia}-{h}-{m}", datetime(2027, 1, dia, h, m, tzinfo=ZoneInfo("America/Mexico_City")), "R", "AEI")
+
+
+def test_dia_logico_de_checada_asigna_la_madrugada_y_la_salida_tardia_al_turno_que_empezo_el_dia_anterior():
+    from Dominio.horarios import dia_logico_de_checada
+
+    f = dia_logico_de_checada([_horario_nocturno()])
+    lunes, martes = date(2027, 1, 4), date(2027, 1, 5)
+    assert f(_checada_en(4, 19)) == lunes and f(_checada_en(5, 1)) == lunes
+    assert f(_checada_en(5, 7, 5)) == lunes  # salida despues de la hora programada: sigue siendo el turno del lunes
+    assert f(_checada_en(5, 12, 59)) == lunes  # antes de la mitad entre el fin del turno y el inicio del siguiente
+    assert f(_checada_en(5, 13, 30)) == martes and f(_checada_en(5, 19)) == martes
+
+
+def test_dia_logico_de_checada_sin_turno_que_cruce_la_medianoche_es_la_fecha_local():
+    from Dominio.horarios import dia_logico_de_checada
+
+    diurno = Horario("D", Vigencia(date(2026, 1, 1)), "diurna", "America/Mexico_City",
+                     {d: DiaHorario((Intervalo(7 * 3600, 19 * 3600),)) for d in range(5)}, frozenset(), "AEI")
+    f = dia_logico_de_checada([diurno])
+    assert f(_checada_en(5, 1)) == date(2027, 1, 5) and f(_checada_en(5, 7)) == date(2027, 1, 5)
+    assert dia_logico_de_checada([])(_checada_en(5, 1)) == date(2027, 1, 5)

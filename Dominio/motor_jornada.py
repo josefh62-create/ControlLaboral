@@ -45,7 +45,7 @@ from Dominio.checadas import Checada, ChecadaMarcada, marcar_checadas, ordenar_c
 from Dominio.criterios_extra import CODIGO_SEMANAL_CON_ACUERDO, _topes_semanales, asignar_extra, obtener_criterio
 from Dominio.emparejamiento import ResultadoEmparejamiento, emparejar
 from Dominio.horarios import _ERRORES_DE_CONFIGURACION, CONFIRMADO, PENDIENTE, Horario, ResultadoEfectivo, _motivo_de
-from Dominio.horarios import construir_intervalos_efectivos
+from Dominio.horarios import construir_intervalos_efectivos, dia_logico_de_checada
 from Dominio.huella import huella_de_dataclass, huella_sha256
 from Dominio.invariantes import Violacion, verificar_invariantes
 from Dominio.modelos import ORIGEN_LEGAL, ORIGEN_PATRONAL, VersionParametro, Vigencia
@@ -322,7 +322,7 @@ def calcular_semana(entrada: EntradaSemana) -> ResultadoSemana:
         motivos,
         lambda: marcar_checadas(
             entrada.checadas, versiones, instante_referencia=entrada.instante_referencia,
-            umbral_desfase_s=entrada.umbral_desfase_s,
+            umbral_desfase_s=entrada.umbral_desfase_s, dia_logico=dia_logico_de_checada(entrada.horarios),
         ),
         lambda: tuple(ChecadaMarcada(c, frozenset()) for c in ordenar_checadas(entrada.checadas)),
     )

@@ -198,3 +198,12 @@ def test_q_o_la_extra_se_coloca_del_ultimo_turno_hacia_atras_con_4_h_por_turno(n
         r = _vigilante(lunes, noche)
         turnos_atras = [_extra_por_dia(r).get(lunes + timedelta(days=d), 0) for d in (3, 2, 1, 0)]
         assert turnos_atras == horas + [0] * (4 - len(horas)), anio
+
+
+def test_t2_vigilante_de_noche_con_comida_de_8_min_en_el_mismo_reloj_no_pierde_tiempo():
+    # 8 min < ventana de duplicados (10 min): antes la paridad por fecha local descartaba el regreso del ultimo turno
+    turnos = {d: [((19, 0), (25, 0)), ((25, 8), (31, 0))] for d in range(4)}
+    r = calcular_semana(entrada(LUN_2027, turnos, horarios=[_horario_vigilante(True)]))
+    assert r.confirmado_s == 48 * H  # los 8 min del hueco entran por el descanso computable (art. 64)
+    assert not [i for i in r.emparejamiento.incidencias if i.tipo == "impar"]
+    assert not [m for m in r.marcadas if "posible_duplicado" in m.marcas]

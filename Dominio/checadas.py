@@ -107,17 +107,22 @@ def marcar_checadas(
     *,
     instante_referencia: datetime | None = None,
     umbral_desfase_s: int | None = None,
+    dia_logico=None,
 ) -> tuple[ChecadaMarcada, ...]:
     """Todas las checadas, ordenadas, cada una con sus marcas; ninguna se elimina.
 
     `versiones`: politica patronal (ventana de duplicados, via `resolver_vigente`).
     `instante_referencia`: si se entrega, lo posterior a el se marca `futura`.
     `umbral_desfase_s`: si se entrega, |desfase_s| mayor se marca `desfase`.
+    `dia_logico`: funcion `Checada -> date` con el dia logico (turno) de cada checada; la paridad entrada/salida
+    de un posible duplicado se evalua sobre ese dia y no sobre la fecha local, para que un turno que cruza la
+    medianoche (con comida checada) no pierda tiempo. Sin ella se usa la fecha local.
     """
     if instante_referencia is not None:
         _exigir_zona(instante_referencia, "instante_referencia")
         referencia_s = _segundos(instante_referencia)
     ordenadas = ordenar_checadas(checadas)
+    dia_de = dia_logico or (lambda c: c.fecha_local)
     ultima_conservada: dict[tuple[str, str | None], tuple[int, int]] = {}  # -> (instante, pos)
     definitivos: set[int] = set()  # posiciones en `ordenadas`
     tentativos: list[int] = []
@@ -139,9 +144,9 @@ def marcar_checadas(
     # entrada/salida del dia (si no, podria ser la salida/regreso de una comida). Los
     # candidatos de cada fecha se aceptan juntos o ninguno (conservador).
     sin_resolver: set[int] = set()
-    for fecha in {ordenadas[pos].fecha_local for pos in tentativos}:
-        del_dia = [p for p, c in enumerate(ordenadas) if c.fecha_local == fecha and p not in definitivos]
-        candidatos = [p for p in tentativos if ordenadas[p].fecha_local == fecha]
+    for fecha in {dia_de(ordenadas[pos]) for pos in tentativos}:
+        del_dia = [p for p, c in enumerate(ordenadas) if dia_de(c) == fecha and p not in definitivos]
+        candidatos = [p for p in tentativos if dia_de(ordenadas[p]) == fecha]
         if (len(del_dia) - len(candidatos)) % 2 == 0:
             definitivos.update(candidatos)
         else:  # no se adivina cual sobra: ambas quedan para revision, nunca en silencio

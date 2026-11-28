@@ -281,3 +281,31 @@ def test_cercanas_de_comida_tambien_se_marcan_para_revision_sin_ser_duplicado():
     m = marcas_de(marcar_checadas([ck("a", 8), ck("b", 13), ck("c", 13, 8), ck("d", 18)], VERS))
     assert m["b"] == m["c"] == frozenset({CERCANA_SIN_RESOLVER})
     assert m["a"] == m["d"] == frozenset()
+
+
+# --- Paridad de duplicados sobre el dia LOGICO (turnos que cruzan la medianoche) ------------------------
+
+def _noche_con_comida_corta():
+    # lunes 19:00 -> martes 01:00 (sale a comer), 01:08 (regresa), 07:00 (sale): 8 min entre 01:00 y 01:08
+    return [ck("e", 19), ck("s1", 1, dia=5), ck("e2", 1, 8, dia=5), ck("s2", 7, dia=5)]
+
+
+def test_por_fecha_local_la_comida_corta_de_un_turno_nocturno_se_marcaba_duplicada():
+    m = marcas_de(marcar_checadas(_noche_con_comida_corta(), VERS))
+    assert m["e2"] == frozenset({POSIBLE_DUPLICADO})  # comportamiento por defecto (sin dia logico): fecha local
+
+
+def test_con_dia_logico_la_paridad_cuenta_todo_el_turno_y_la_comida_corta_no_se_descarta():
+    lunes = datetime(2027, 1, 4).date()
+    res = marcar_checadas(_noche_con_comida_corta(), VERS, dia_logico=lambda c: lunes)
+    m = marcas_de(res)
+    assert POSIBLE_DUPLICADO not in {x for marcas in m.values() for x in marcas}
+    assert m["s1"] == m["e2"] == frozenset({CERCANA_SIN_RESOLVER})  # se pide revision; nada se pierde en silencio
+    assert len(res) == 4
+
+
+def test_con_dia_logico_un_duplicado_real_del_mismo_turno_sigue_marcandose():
+    lunes = datetime(2027, 1, 4).date()
+    xs = [ck("e", 19), ck("e-dup", 19, 2), ck("s", 7, dia=5)]  # 3 checadas en el turno: quitar la repetida deja par
+    m = marcas_de(marcar_checadas(xs, VERS, dia_logico=lambda c: lunes))
+    assert m["e-dup"] == frozenset({POSIBLE_DUPLICADO})
