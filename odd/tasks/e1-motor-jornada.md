@@ -115,4 +115,5 @@ Rutas: todas delegadas (disparador: 2+ archivos no triviales + lectura de prepar
 ## Siguiente paso
 1. Push de `feat/e1-composicion` y PR E1-7 (base `feat/e1-alertas`, PR #12).
 2. E3a — conversión de formatos de reloj a filas Genérico (doc 03 §13), adelantada tras E1-T7.
-3. Pendiente del propietario: AL01 diaria/semanal (¿solo semanal o configurable?). Validar con el asesor laboral las reglas de tiempo extra, incluida la distribución del remanente (Q-O).
+0. **Corrección acotada (TDD) antes del push — decisión del propietario 28/11/2026: AL01 avisa solo por semana**; quitar el aviso diario de AL01 en `motor_jornada.py` (y su texto de ayuda/pruebas), conservar el semanal [tope − 60 min, tope].
+3. Pendiente: Validar con el asesor laboral las reglas de tiempo extra, incluida la distribución del remanente (Q-O).
