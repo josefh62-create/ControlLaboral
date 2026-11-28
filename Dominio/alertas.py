@@ -50,10 +50,77 @@ class DefinicionAlerta:
     severidades: tuple[str, ...]  # severidades que una instancia puede llevar
     bloquea_cierre: bool = False  # solo lo no resuelto bloquea el calculo DEFINITIVO (NL04, RE02)
     nota: str = ""
+    proposito: str = ""  # texto de ayuda: para que sirve (fuente unica del manual; ver test_ayuda_catalogo)
+    uso: str = ""  # texto de ayuda: cuando usarla o que hacer al recibirla
+
+
+_TEXTOS_AL = {
+    "AL01": (
+        "Avisar que el tiempo ordinario del día o de la semana está cerca de su límite.",
+        "Es preventiva: revise si el trabajador llegará a tiempo extra y ajuste su programación. La anticipación es la anticipación preventiva configurada por empresa.",
+    ),
+    "AL02": (
+        "Registrar que hubo tiempo extraordinario en la semana.",
+        "Revise que la extra esté autorizada por quien designa la empresa; la autorización es solo una etiqueta y nunca quita tiempo trabajado.",
+    ),
+    "AL03": (
+        "Avisar que la extra de la semana se acerca al tope semanal del art. 66.",
+        "Es preventiva: planee los siguientes turnos, porque lo que pase del tope semanal pasa al tramo triple.",
+    ),
+    "AL04": (
+        "Indicar que la extra de la semana alcanzó o superó el tope semanal del art. 66.",
+        "Alcanzado y superado se muestran por separado; lo que excede pasa al tramo triple y el tiempo se conserva íntegro.",
+    ),
+    "AL05": (
+        "Señalar que la distribución de la extra supera 4 horas por día o 4 días por semana (art. 66).",
+        "Pida revisión jurídica de la clasificación: ese tiempo queda pendiente de clasificación y no se oculta ni se declara legal automáticamente.",
+    ),
+    "AL06": (
+        "Avisar que el tramo adicional del art. 68 (4 horas semanales) está por alcanzarse o ya se superó.",
+        "Preventiva al alcanzarlo y crítica al superarlo; el tiempo se conserva con la etiqueta de exceso legal. Corrija la programación.",
+    ),
+    "AL07": (
+        "Avisar que el tiempo total del día llega a 12 horas o las supera (art. 68).",
+        "Preventiva al alcanzar las 12 horas y crítica al superarlas; el excedente se conserva con la etiqueta de exceso legal. Revise la jornada de ese día.",
+    ),
+    "AL08": (
+        "Señalar que el trabajador acumula días seguidos sin un descanso semanal acreditado (art. 69).",
+        "Se repite en cada múltiplo de 7 días seguidos (7.º, 14.º, 21.º…). Revise las checadas y el rol de descansos; un día con solo tiempo pendiente no acredita descanso.",
+    ),
+    "AL09": (
+        "Avisar que un horario futuro ya capturado será incompatible con el tope de la reforma.",
+        "Es preventiva: corrija o acuerde la distribución antes de que entre en vigor; el sistema no impone una distribución.",
+    ),
+    "AL10": (
+        "Señalar una checada incompleta, duplicada o inconsistente.",
+        "Revise las checadas del día y resuélvalo con una aclaración (el original nunca se borra). Mientras tanto el tiempo dudoso no se cuenta, pero queda visible.",
+    ),
+    "AL11": (
+        "Avisar que la extra semanal rebasó el umbral interno que la empresa configuró.",
+        "Es una advertencia administrativa: el umbral lo fija cada empresa (más restrictivo que la ley) y no sustituye los límites legales. Sin umbral configurado no se evalúa.",
+    ),
+    "AL12": (
+        "Indicar que falta o es ambiguo un horario, norma, calendario o parámetro, o que la transición no está resuelta.",
+        "Bloquea el cierre de la semana: capture el dato que indica el motivo (horario, calendario del año, parámetro) y recalcule; los datos originales se conservan.",
+    ),
+    "AL13": (
+        "Señalar una prohibición para menores de 18 años (domingo, descanso obligatorio, después de las 22:00 o tiempo extra; arts. 175 a 178).",
+        "Es crítica: corrija el horario o confirme la fecha de nacimiento del trabajador. No bloquea el cierre, pero debe atenderse de inmediato.",
+    ),
+    "AL14": (
+        "Señalar que el tipo de jornada del horario no coincide con la clasificación del art. 60 según sus horas programadas.",
+        "Revise el tipo de jornada capturado en el horario; el declarado rige (art. 61) y el cálculo no cambia. No bloquea el cierre.",
+    ),
+    "AL15": (
+        "Señalar que el horario vigente rebasa el tope legal de la semana y que el remanente de extra se asignó a los últimos minutos programados.",
+        "RH debe corregir el horario o documentar la revisión jurídica; el tiempo nunca se pierde. A diferencia de AL09, el horario ya está vigente. No bloquea el cierre.",
+    ),
+}
 
 
 def _d(codigo, nombre, nivel, severidades, bloquea_cierre=False, nota=""):
-    return DefinicionAlerta(codigo, nombre, nivel, tuple(severidades), bloquea_cierre, nota)
+    proposito, uso = _TEXTOS_AL[codigo]  # sin texto de ayuda no hay alerta (requisito del propietario, 28/11/2026)
+    return DefinicionAlerta(codigo, nombre, nivel, tuple(severidades), bloquea_cierre, nota, proposito, uso)
 
 
 _DEFINICIONES = (
