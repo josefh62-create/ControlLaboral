@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Alertas del motor (plan 4.4, doc. 03 8.2 paso 12): catalogo unico AL01-AL14, tipo comun y
+"""Alertas del motor (plan 4.4, doc. 03 8.2 paso 12): catalogo unico AL01-AL15, tipo comun y
 clave de deduplicacion (P-48, parte pura).
 
 - El catalogo es la unica fuente de codigo, nombre, nivel (texto literal del plan), severidades
@@ -77,16 +77,15 @@ _DEFINICIONES = (
     _d("AL13", "Prohibición para menores de 18", "Crítico", ("critico",)),
     _d("AL14", "Tipo de jornada declarado no coincide con el art. 60", "Configuración", ("configuracion",),
        nota="no bloquea (decisión del propietario, 27/11/2026)"),
-    # Fuera de AL01-AL14: alerta del plan 5.2 que ya producen T3/T5 y que el plan no clasifica.
-    _d("HO03", "Horario incompatible con el tope legal", "Sin nivel en el plan (5.2)", ("revision",),
-       nota="plan 5.2: remanente asignado a los ultimos minutos programados; RH debe corregir el horario"),
+    _d("AL15", "Horario vigente incompatible con el tope legal", "Configuración", ("configuracion",),
+       nota="antes HO03 (decisión del propietario, 28/11/2026): remanente asignado a los últimos minutos "
+            "programados (plan 5.2); no bloquea"),
 )
 
 CATALOGO: dict[str, DefinicionAlerta] = {d.codigo: d for d in _DEFINICIONES}
 ALERTAS = tuple(c for c in CATALOGO if c.startswith("AL"))
 
-AL01, AL02, AL03, AL04, AL05, AL06, AL07, AL08, AL09, AL10, AL11, AL12, AL13, AL14 = ALERTAS
-HO03 = "HO03"
+AL01, AL02, AL03, AL04, AL05, AL06, AL07, AL08, AL09, AL10, AL11, AL12, AL13, AL14, AL15 = ALERTAS
 
 
 def definicion(codigo: str) -> DefinicionAlerta:

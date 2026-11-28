@@ -9,7 +9,7 @@ from Dominio import normatividad as n
 from Dominio.calendario import AL12, CalendarioAnual
 from Dominio.horarios import (
     AL09,
-    HO03,
+    AL15,
     DescansoHorario,
     DiaHorario,
     Horario,
@@ -153,7 +153,7 @@ def test_fin_de_jornada_previa_solo_para_turnos_que_cruzan_medianoche():
     assert fin_de_jornada_previa([cinco_por_ocho_mas_seis()], CDMX)(date(2027, 1, 4)) is None
 
 
-# --- HO03 / HO07 / P-41: compatibilidad ----------------------------------------------------------
+# --- AL15 / HO07 / P-41: compatibilidad ----------------------------------------------------------
 
 def horario_48h(vigencia=D2027, **kw):
     return horario({d: dia(bloque(7, 15)) for d in range(6)}, vigencia, **kw)  # 6 x 8 = 48 h
@@ -163,7 +163,7 @@ def test_p41_horario_de_48_h_en_2027_advierte_incompatibilidad_con_ho03():
     c = evaluar_compatibilidad(horario_48h(), VERS, date(2027, 3, 1))
     assert c.semanal_s == 48 * H and c.tope_semanal_s == 46 * H
     assert c.compatible is False
-    assert "semanal_excede_tope" in c.advertencias and HO03 in c.alertas
+    assert "semanal_excede_tope" in c.advertencias and AL15 in c.alertas
 
 
 def test_p41_el_mismo_horario_en_2026_es_compatible():
@@ -174,7 +174,7 @@ def test_p41_el_mismo_horario_en_2026_es_compatible():
 def test_ho07_horario_de_siguiente_anio_incompatible_emite_al09_no_ho03():
     c = evaluar_compatibilidad(horario_48h(), VERS, date(2027, 3, 1), fecha_referencia=date(2026, 11, 26))
     assert c.compatible is False
-    assert AL09 in c.alertas and HO03 not in c.alertas
+    assert AL09 in c.alertas and AL15 not in c.alertas
 
 
 def test_ho03_el_horario_de_46_h_en_2027_es_compatible_y_en_2030_no():

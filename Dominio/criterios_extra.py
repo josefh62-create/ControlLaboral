@@ -11,7 +11,7 @@ de parametro, sin tocar el resto (plan 5.2-4). Hoy existe `semanal_con_acuerdo`:
    de dias sin horario), los MAS RECIENTES primero: el exceso mas antiguo compensa faltantes. Un segmento
    se divide exactamente: la extra son sus ultimos segundos. Si la extra supera todo el exceso (solo ocurre
    cuando el horario acordado rebasa el tope), el remanente se asigna a los ultimos minutos programados de
-   la semana, en orden cronologico inverso, con la alerta HO03. El tiempo nunca se pierde ni se bloquea.
+   la semana, en orden cronologico inverso, con la alerta AL15. El tiempo nunca se pierde ni se bloquea.
 3. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo o distinto dentro de la semana de
    transicion, semana sin resolver) NO se inventa: queda `pendiente` de clasificacion, la semana
    `provisional` con AL12 y la evidencia intacta (plan 8; doc. 03 8.2).
@@ -26,7 +26,7 @@ from typing import Protocol, runtime_checkable
 
 from Dominio import normatividad as n
 from Dominio.calendario import AL12
-from Dominio.horarios import _ERRORES_DE_CONFIGURACION, CONFIRMADO, HO03, _motivo_de
+from Dominio.horarios import _ERRORES_DE_CONFIGURACION, AL15, CONFIRMADO, _motivo_de
 from Dominio.modelos import Vigencia
 from Dominio.normatividad import resolver_vigente
 from Dominio.segmentacion import CLASE_DENTRO, JornadaClasificada, ResultadoSegmentacion, Segmento
@@ -210,7 +210,7 @@ class SemanalConAcuerdo:
             total = sum(s.intervalo.duracion for s in confirmados)
             piezas, uso_remanente = _repartir(confirmados, max(0, total - menor))
             if uso_remanente:
-                alertas.add(HO03)
+                alertas.add(AL15)
             if menor != mayor:  # transicion: la extra segura es la mas reciente; el resto espera criterio
                 motivos.add(MOTIVO_TRANSICION)
                 banda = max(0, total - menor) - max(0, total - mayor)

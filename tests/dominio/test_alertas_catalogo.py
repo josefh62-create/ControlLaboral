@@ -1,4 +1,4 @@
-"""Catalogo AL01-AL14, tipo comun `Alerta` y clave de deduplicacion (P-48, parte pura).
+"""Catalogo AL01-AL15, tipo comun `Alerta` y clave de deduplicacion (P-48, parte pura).
 
 El catalogo es la unica fuente de codigo, nombre, nivel y bloqueo de cada alerta (plan 4.4); los
 modulos de T1-T5 solo conservan el codigo, y aqui se comprueba que coinciden con el catalogo.
@@ -22,7 +22,7 @@ from Dominio.alertas import (
 from Dominio.modelos import Vigencia
 
 SEMANA = Vigencia(date(2027, 1, 4), date(2027, 1, 11))
-CODIGOS = tuple(f"AL{i:02d}" for i in range(1, 15))
+CODIGOS = tuple(f"AL{i:02d}" for i in range(1, 16))
 
 
 def alerta(**kw):
@@ -36,7 +36,7 @@ def alerta(**kw):
 
 # --- Catalogo ---------------------------------------------------------------------------------
 
-def test_el_catalogo_tiene_exactamente_al01_a_al14_en_orden():
+def test_el_catalogo_tiene_exactamente_al01_a_al15_en_orden():
     assert tuple(c for c in CATALOGO if c.startswith("AL")) == CODIGOS
 
 
@@ -55,12 +55,19 @@ def test_niveles_del_plan_4_4_se_conservan_literalmente():
     assert definicion("AL12").nivel == "Cálculo pendiente"
     assert definicion("AL13").nivel == "Crítico"
     assert definicion("AL14").nivel == "Configuración"
+    assert definicion("AL15").nivel == "Configuración"
 
 
-def test_solo_al12_bloquea_el_cierre_y_al14_expresamente_no_bloquea():
-    # NL04/RE02: lo no resuelto bloquea solo el calculo definitivo; AL14 "no bloquea" (decision 27/11/2026).
+def test_solo_al12_bloquea_el_cierre_y_al14_al15_expresamente_no_bloquean():
+    # NL04/RE02 y Q-J: lo no resuelto bloquea solo el calculo definitivo; AL14 y AL15 "no bloquean".
     assert [c for c in CODIGOS if definicion(c).bloquea_cierre] == ["AL12"]
-    assert definicion("AL14").bloquea_cierre is False
+    assert definicion("AL14").bloquea_cierre is False and definicion("AL15").bloquea_cierre is False
+
+
+def test_al15_reemplaza_a_ho03_como_alerta_de_horario_incompatible_con_el_tope():
+    assert "HO03" not in CATALOGO and not hasattr(horarios, "HO03") and not hasattr(al, "HO03")
+    d = definicion("AL15")
+    assert d.nombre == "Horario vigente incompatible con el tope legal" and d.severidades == ("configuracion",)
 
 
 def test_codigo_desconocido_se_rechaza():
@@ -80,7 +87,7 @@ def test_los_codigos_producidos_por_t1_a_t5_coinciden_con_el_catalogo():
     assert calendario.AL12 == "AL12" and horarios.AL09 == "AL09" and horarios.AL14 == "AL14"
     assert tramos_extra.AL02 == "AL02" and tramos_extra.AL03 == "AL03"
     assert {n.ALERTA_POR_LIMITE[k] for k in n.ALERTA_POR_LIMITE} <= set(CATALOGO)
-    assert horarios.HO03 in CATALOGO  # alerta del plan 5.2 fuera de AL01-AL14, producida por T3/T5
+    assert horarios.AL15 == "AL15"  # antes HO03 (decision Q-N, 28/11/2026): producida por T3/T5
     assert tuple(al.ALERTAS) == CODIGOS
 
 

@@ -117,7 +117,7 @@ ControlLaboral/                         (raíz del repositorio; V2, independient
 │   ├── criterios_extra.py              criterio «semanal con acuerdo» (estrategia registrable por código)
 │   ├── tramos_extra.py                 doble/triple, límites art. 66/68, exceso legal, pendiente
 │   ├── tolerancias.py                  diferencia real vs administrativa (TO01–TO07)
-│   ├── alertas.py                      AL01–AL14 como funciones puras + clave de deduplicación
+│   ├── alertas.py                      AL01–AL15 como funciones puras + clave de deduplicación
 │   ├── alimentos.py                    derecho a alimentos por T.E. según reglas configuradas
 │   ├── invariantes.py                  invariantes de plan §5.4
 │   └── motor_jornada.py                `calcular_semana(EntradaSemana) -> ResultadoSemana` (composición)
@@ -224,7 +224,7 @@ Cada fila crea (cuando aplica) `Vistas/frm_<m>.ui`, `frm_<m>.py` (generado), `Vi
 | `actas` | `modelo_actas`, `frm_actas` | Un folio lógico por empleado-patrón-semana; versiones, PDF emitido congelado, firmas, ejemplar firmado digitalizado, estados | caps. 16, 18 | D09 |
 | `consulta_historica` | `modelo_consulta_historica`, `frm_consulta_historica` | Consulta y reportes de incidencias/actas con filtros combinables; fecha laboral vs fecha de operación; fotografía al cierre | cap. 18 | D10 |
 | `reportes` | `modelo_reportes`, `frm_reportes` | Reporte semanal de T.E. (xlsx/pdf), concentrado de incidencias, revisión diaria/semanal, colores con leyenda; reimpresión exacta | §7.4, §18.3 | R023–R026; D10 |
-| `alertas` | `modelo_alertas`, `frm_alertas` | Bandeja AL01–AL14 con deduplicación por trabajador+periodo+regla+versión, reconocimiento sin borrado | §4.4 | D03, D21 |
+| `alertas` | `modelo_alertas`, `frm_alertas` | Bandeja AL01–AL15 con deduplicación por trabajador+periodo+regla+versión, reconocimiento sin borrado | §4.4 | D03, D21 |
 | `usuarios` | `modelo_usuarios`, `frm_usuarios`, `frm_inicio_sesion`, `frm_bitacora` | Cuentas, roles por empresa y vigencia, permisos, inicio de sesión, consulta de bitácora | §6, §22.1, cap. 28 | R022; D13 |
 | `respaldo` | `modelo_respaldo`, `frm_respaldo` | Herramientas → Respaldar/Restaurar, destino elegido, respaldo automático, alerta de respaldo antiguo | §22.3, Q15 | D14 |
 | `configuracion` | `modelo_configuracion`, `frm_configuracion` | Tema claro/oscuro/sistema, ubicación de datos, preferencias locales (fuera de Git) | doc. maestro §7 | R027, R032; D18 |
@@ -281,9 +281,9 @@ Servicios transversales sin pantalla propia: `servicio_calculo_semana`, `servici
 | 7 | §5.2 | `segmentar` (`segmentacion`) | fronteras: inicio/fin de horario, descansos, medianoche, fin de semana, cambio de vigencia, agotamiento de topes; cada segmento conserva inicio, fin, duración, categoría base, etiquetas, regla y empresa/reloj de origen |
 | 8 | §5.2 | `clasificar_base` (`regimenes`, `calendario`) | `dentro_de_horario` / `exceso_diario`; diurna/nocturna/mixta; etiquetas domingo, festivo, descanso trabajado (no se asumen extras, P29) |
 | 9 | §5.2-1 | `extra_semanal` (`criterios_extra`) | `max(0, confirmado − tope_semanal_vigente)` (criterio «semanal con acuerdo») |
-| 10 | §5.2-2 | `asignar_extra` (`criterios_extra`) | asigna la extra a los **excesos diarios más recientes** (consumo en orden cronológico inverso, división exacta de segmentos); si sobra, al final de los minutos programados + alerta HO03; nunca se pierde tiempo |
+| 10 | §5.2-2 | `asignar_extra` (`criterios_extra`) | asigna la extra a los **excesos diarios más recientes** (consumo en orden cronológico inverso, división exacta de segmentos); si sobra, al final de los minutos programados + alerta AL15; nunca se pierde tiempo |
 | 11 | §5.3 | `repartir_tramos` (`tramos_extra`) | cronológico: doble hasta el tope art. 66, resto triple; evalúa por separado 4 h/día, 4 días/semana y 12 h/día; exceso legal como etiqueta; minutos fuera de la distribución art. 66 → `extra_pendiente_clasificacion` (*propuesta*: el plan §5.3 pide «revisión jurídica» pero no fija la categoría; validar con asesor) |
-| 12 | §4.3, §4.4 | `evaluar_tolerancias`, `evaluar_alertas` | diferencia real y administrativa por separado (TO05); AL01–AL14 con clave de deduplicación |
+| 12 | §4.3, §4.4 | `evaluar_tolerancias`, `evaluar_alertas` | diferencia real y administrativa por separado (TO05); AL01–AL15 con clave de deduplicación |
 | 13 | §4.5, §17.1 | `derivar_alimentos` (`alimentos`) | solo con T.E. y regla configurada |
 | 14 | §5.4 | `verificar_invariantes` (`invariantes`) | presencia = efectivo + descansos/no laborado + pendiente; efectivo = ordinario + extra + especial; sin totales negativos ni minutos duplicados; falla ⇒ error de programación visible, no resultado silencioso |
 
@@ -426,7 +426,7 @@ tests/
 
 | Nivel | Qué prueba | Casos del plan |
 |---|---|---|
-| Dominio (tabla) | Matriz P01–P50 (2026–2030, tramos doble/triple en 9/10/11/12 h, tolerancias, descansos, nocturna/mixta, duplicados, orden, sin horario, cruce de año, recálculo, histórico) y los ejemplos del §5.2 (06:50/12:00/13:00/16:25; 5×8+6 con compensación; horario 48 h → HO03) | P01–P50; C02–C03, C08 |
+| Dominio (tabla) | Matriz P01–P50 (2026–2030, tramos doble/triple en 9/10/11/12 h, tolerancias, descansos, nocturna/mixta, duplicados, orden, sin horario, cruce de año, recálculo, histórico) y los ejemplos del §5.2 (06:50/12:00/13:00/16:25; 5×8+6 con compensación; horario 48 h → AL15) | P01–P50; C02–C03, C08 |
 | Dominio (propiedades) | Invariantes §5.4 con semillas fijas (`random.Random(seed)`; `hypothesis` no está instalado): permutar el orden de entrada no cambia el resultado (P32); duplicar lote no cambia totales (P31); sin minutos duplicados; sin totales negativos | P31, P32, P44 |
 | Dominio (multi-empresa) | Dos relojes, entrada en una empresa y salida en otra, traslado ≤/> máximo, traslape, autorización por empresa del segmento | P45; plan §5.1-4 |
 | Servicios/repositorios | SQL, parámetros, transacciones; `ServicioCalculoSemana` con repositorio SQLite **y** en memoria (mismo resultado, S15); idempotencia de importación; Excel sintéticos por formato con conteo leídas/rechazadas | S02, S06, S15; A07–A09 |

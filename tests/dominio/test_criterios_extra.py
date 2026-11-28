@@ -2,7 +2,7 @@
 
 Cuanto: extra semanal = max(0, confirmado - tope ordinario semanal vigente). Donde: solo en segmentos de
 exceso diario, los mas recientes primero (los mas antiguos compensan faltantes); si sobra, a los ultimos
-minutos programados + HO03. Casos: ejemplos del plan 5.2, P-01, P-02, P-06, P-07, P-32, P-46 y
+minutos programados + AL15. Casos: ejemplos del plan 5.2, P-01, P-02, P-06, P-07, P-32, P-46 y
 propiedades con semillas fijas. Los topes salen siempre de `resolver_vigente` (aqui, de la semilla)."""
 import random
 from dataclasses import replace
@@ -27,7 +27,7 @@ from Dominio.criterios_extra import (
     asignar_extra,
     obtener_criterio,
 )
-from Dominio.horarios import CONFIRMADO, HO03, PENDIENTE as ESTADO_PENDIENTE, Confirmacion
+from Dominio.horarios import CONFIRMADO, AL15, PENDIENTE as ESTADO_PENDIENTE, Confirmacion
 from Dominio.modelos import VersionParametro, Vigencia
 from Dominio.segmentacion import (
     BANDA_DIURNA,
@@ -114,7 +114,7 @@ def test_p02_2027_horario_46_trabajo_48_con_2h_fuera_de_horario_da_2h_extra_en_e
     assert intervalos_extra(asig) == [(t(LUN_2027, 16), t(LUN_2027, 18))]
     assert extras(asig)[0].origen == ORIGEN_EXCESO
     assert asig.tope_semanal_s == 46 * H
-    assert asig.provisional is False and HO03 not in asig.alertas
+    assert asig.provisional is False and AL15 not in asig.alertas
 
 
 def test_p01_2026_48_horas_acordadas_trabajadas_son_48_ordinarias_sin_extra():
@@ -196,7 +196,7 @@ def test_plan_52_horario_48_horas_trabajado_exacto_asigna_2h_a_los_ultimos_minut
     assert asig.extra_s == 2 * H and asig.ordinario_s == 46 * H
     assert intervalos_extra(asig) == [(t(dia_de(LUN_2027, 5), 14), t(dia_de(LUN_2027, 5), 16))]
     assert all(p.origen == ORIGEN_REMANENTE for p in extras(asig))
-    assert HO03 in asig.alertas
+    assert AL15 in asig.alertas
     assert asig.provisional is False  # el tiempo no se pierde ni se bloquea el calculo
 
 
@@ -367,13 +367,13 @@ def test_propiedad_la_extra_solo_cae_en_exceso_o_en_el_remanente_programado_y_en
         assert all(p.segmento.clase in (CLASE_EXCESO, CLASE_SIN_CLASIFICAR) for p in de_exceso), semilla
         assert all(p.segmento.clase == CLASE_DENTRO for p in extras(asig, ORIGEN_REMANENTE)), semilla
         if extras(asig, ORIGEN_REMANENTE):
-            assert HO03 in asig.alertas, semilla
+            assert AL15 in asig.alertas, semilla
             # el remanente solo existe si TODO el exceso ya es extra
             assert not any(
                 p.tipo == ORDINARIO and p.segmento.clase in (CLASE_EXCESO, CLASE_SIN_CLASIFICAR) for p in asig.piezas
             ), semilla
-        elif HO03 in asig.alertas:
-            pytest.fail(f"HO03 sin remanente (semilla {semilla})")
+        elif AL15 in asig.alertas:
+            pytest.fail(f"AL15 sin remanente (semilla {semilla})")
         ordinario_exceso = [
             p.segmento.intervalo for p in asig.piezas
             if p.tipo == ORDINARIO and p.segmento.clase in (CLASE_EXCESO, CLASE_SIN_CLASIFICAR)

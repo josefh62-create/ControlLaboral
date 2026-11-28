@@ -9,7 +9,7 @@ Modelo:
 - Descanso computable (art. 63, art. 64: el trabajador no puede salir) suma; no computable resta.
 
 Principios: HO02 minutos ordinarios = intervalos - descansos no computables; HO03 un horario
-incompatible se ADVIERTE, nunca se aprueba en silencio ni se recorta; HO06 sin horario el
+incompatible se ADVIERTE (alerta AL15), nunca se aprueba en silencio ni se recorta; HO06 sin horario el
 resultado es provisional (AL12) y NO se inventan 8 h ni 48 h (P-33).
 """
 
@@ -35,7 +35,7 @@ from Dominio.regimenes import REGIMENES, Regimen, clasificar_jornada, obtener_re
 from Dominio.tiempo import Intervalo, instante_local
 from Dominio.tolerancias import Tolerancias, ToleranciaInvalida, resolver_tolerancias
 
-HO03 = "HO03"  # alerta «horario incompatible con el tope legal» (plan 5.2)
+AL15 = "AL15"  # horario vigente incompatible con el tope legal (antes HO03; Q-N, Configuracion; no bloquea)
 AL09 = "AL09"  # horario futuro incompatible con la reforma (HO07)
 AL14 = "AL14"  # tipo de jornada declarado no coincide con el art. 60 (Configuracion; no bloquea)
 
@@ -176,7 +176,7 @@ def fin_de_jornada_previa(horarios, zona: tzinfo | None = None):
 
 
 # ---------------------------------------------------------------------------
-# HO03 / HO07: compatibilidad con los topes aplicables
+# HO03 (alerta AL15) / HO07: compatibilidad con los topes aplicables
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -208,7 +208,7 @@ def evaluar_compatibilidad(horario: Horario, versiones, fecha: date, *, fecha_re
     """HO03: compara el horario con el tope semanal y el diario del regimen vigentes en `fecha`.
 
     Nunca recorta ni normaliza: advierte. Si `fecha_referencia` es de un anio anterior a `fecha`
-    es una revision de horario futuro (HO07) y la alerta es AL09; en otro caso, HO03. Falta de
+    es una revision de horario futuro (HO07) y la alerta es AL09; en otro caso, AL15. Falta de
     norma vigente -> provisional con AL12.
     """
     faltantes: list[str] = []
@@ -234,7 +234,7 @@ def evaluar_compatibilidad(horario: Horario, versiones, fecha: date, *, fecha_re
     alertas = []
     if advertencias:
         futuro = fecha_referencia is not None and fecha.year > fecha_referencia.year
-        alertas.append(AL09 if futuro else HO03)
+        alertas.append(AL09 if futuro else AL15)
     if faltantes:
         alertas.append(AL12)
     return Compatibilidad(

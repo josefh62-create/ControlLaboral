@@ -122,7 +122,7 @@ def test_dos_calculos_de_la_misma_semana_consolidan_a_las_mismas_alertas():
     assert consolidar(una + otra) == consolidar(una)
 
 
-# --- AL12 (T3-T5), AL14 (T4), HO03 y AL09 (T3) ----------------------------------------------------------
+# --- AL12 (T3-T5), AL14 (T4), AL15 y AL09 (T3) ----------------------------------------------------------
 
 def test_al12_un_aviso_por_cada_motivo_de_dato_faltante():
     sin_franja = tuple(v for v in BASE if v.clave != n.NOCTURNO_INICIO_S)
@@ -149,10 +149,10 @@ def _horario_48h():
     return Horario("H1", Vigencia(date(2026, 1, 1)), "diurna", "America/Mexico_City", dias, empresa="AEI")
 
 
-def test_ho03_y_al09_vienen_de_la_compatibilidad_del_horario():
-    ho03 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1))
+def test_al15_y_al09_vienen_de_la_compatibilidad_del_horario():
+    al15 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1))
     al09 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1), fecha_referencia=date(2026, 11, 26))
-    assert por_codigo(alertas_de_codigos(ho03.alertas, CTX)) == {("HO03", "revision", "")}
+    assert por_codigo(alertas_de_codigos(al15.alertas, CTX)) == {("AL15", "configuracion", "")}
     assert por_codigo(alertas_de_codigos(al09.alertas, CTX)) == {("AL09", "preventivo", "")}
 
 
