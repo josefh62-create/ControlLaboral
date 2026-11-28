@@ -277,7 +277,7 @@ Servicios transversales sin pantalla propia: `servicio_calculo_semana`, `servici
 | # | Plan | Función (módulo de `Dominio/`) | Entrada → salida |
 |---|---|---|---|
 | 1 | §5.1-3 | `ordenar_checadas` (`checadas`) | checadas → tupla ordenada por **instante**, no por importación (P32) |
-| 2 | §5.1-2/3 | `marcar_checadas` (`checadas`) | → marcas `posible_duplicado` (ventana configurable; V1 fijaba 30 min y descartaba, R006), `futura`, `desfase`; **ninguna se elimina** |
+| 2 | §5.1-2/3 | `marcar_checadas` (`checadas`) | → marcas `posible_duplicado` (ventana configurable por empresa, valor inicial 10 min (Q-P, 28/11/2026); V1 fijaba 30 min y descartaba, R006), `futura`, `desfase`; **ninguna se elimina** |
 | 3 | §5.1-4 | `emparejar` (`emparejamiento`) | secuencia unificada multi-reloj → intervalos entrada/salida + incidencias `impar`/`ambigua`/`traslape`; sin hora ficticia (P30); hueco entre empresas el mismo día → intervalo etiquetado «traslado entre empresas» o `pendiente` si excede el máximo versionado |
 | 4 | §5.1-5 | `asignar_jornada_logica` (`calendario`) | intervalos → jornada lógica por día de inicio; separa segmentos por fecha real para vigencias y festivos (P26) |
 | 5 | §5.1-6 | `resolver_contexto` (`normatividad`, `horarios`, `tolerancias`) | fecha trabajada → horario, norma, política, calendario; si falta alguno → `provisional` + AL12 (NL04, P33) |
@@ -507,7 +507,7 @@ tests/
 - **Q-A.** ¿La «semana de pago» (acta, §18.1) coincide con la «semana de acumulación legal» (RE01)? Si difieren, ¿quién define el calendario de pago?
 - **Q-B.** El plan (cap. 16) habla de «jefe de personal» que firma el acta; los usuarios definidos en §6 son auxiliar, autorizador y RH. ¿«Jefe de personal» = RH?
 - **Q-C.** ¿Qué formato exportan los relojes de CATAB y BATAB? (R3).
-- **Q-D.** Ventana de duplicados: ¿se conserva el valor de 30 min de V1 como valor inicial configurable?
+- **Q-D.** Ventana de duplicados: ¿se conserva el valor de 30 min de V1 como valor inicial configurable? *Resuelta (Q-P, 28/11/2026): 10 min, configurable por empresa y vigencia.*
 - **Q-E.** ¿Se cifra el respaldo que sale del equipo? Requeriría una biblioteca no instalada hoy (la biblioteca estándar no ofrece cifrado simétrico); se recomienda en plan §22.3.
 - **Q-F.** «Mismo día» del traslado entre empresas: ¿se interpreta por jornada lógica cuando el turno cruza medianoche? (plan §5.1-4 no lo precisa).
 - **Q-G.** Categoría de los minutos extra fuera de la distribución del art. 66 (paso 11): `extra_pendiente_clasificacion` es propuesta; validar con el asesor laboral.

@@ -135,16 +135,15 @@ def test_vigilante_de_dia_la_comida_computable_art_64_cuenta_aunque_salga_a_chec
     r = _vigilante(LUNES[anio], False, salir_a_comer=True)
     assert r.confirmado_s == 48 * H and r.extra_s == EXTRA_ESPERADA[anio] * H  # los 30 min de comida son tiempo efectivo
     assert r.estado == ESTADO_CALCULADO and r.invariantes == ()
-    # Una comida de 30 min en el mismo reloj coincide con la ventana de duplicados (30 min): se pide revision (AL10)
-    # sin perder tiempo. Es ruido diario para quien checa la comida; ver la pregunta Q-P del reporte.
-    assert {a.codigo for a in r.alertas if a.codigo == "AL10"} == {"AL10"}
+    # Q-P: la ventana de duplicados es de 10 min, asi que una comida de 30 min en el mismo reloj no genera AL10.
+    assert [a for a in r.alertas if a.codigo == "AL10"] == []
 
 
-@pytest.mark.xfail(strict=True, reason="Defecto de T2 (hallazgo T7): el chequeo de paridad de duplicados es por fecha "
-                   "local y no sirve en turnos nocturnos; la checada de regreso de comida del ultimo turno se marca "
-                   "duplicada y se pierden 5 h 30 min (con AL10 e `impar`, no en silencio)")
-def test_vigilante_de_noche_que_checa_la_comida_no_debe_perder_tiempo():
-    assert _vigilante(LUN_2027, True, salir_a_comer=True).confirmado_s == 48 * H
+@pytest.mark.parametrize("anio", sorted(LUNES))
+def test_vigilante_de_noche_que_checa_la_comida_no_pierde_tiempo(anio):
+    r = _vigilante(LUNES[anio], True, salir_a_comer=True)
+    assert r.confirmado_s == 48 * H and r.extra_s == EXTRA_ESPERADA[anio] * H
+    assert [a for a in r.alertas if a.codigo == "AL10"] == []
 
 
 def test_vigilante_si_la_comida_no_fuera_computable_restaria_30_min_por_turno():

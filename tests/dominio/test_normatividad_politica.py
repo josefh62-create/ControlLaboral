@@ -18,10 +18,10 @@ def test_traslado_maximo_inicial_60_min_patronal():
     assert "art. 58" in v.fuente
 
 
-def test_ventana_duplicados_inicial_30_min_valor_de_v1():
+def test_q_p_ventana_duplicados_inicial_10_min_decision_del_propietario():
     v = resolver_vigente(P, n.VENTANA_DUPLICADOS_S, date(2027, 1, 4), ORIGEN_PATRONAL)
-    assert v.valor == minutos_a_segundos(30)
-    assert "V1" in v.fuente
+    assert v.valor == minutos_a_segundos(10) and v.empresa is None
+    assert "Q-P" in v.fuente
 
 
 def test_anticipacion_preventiva_inicial_60_min_patronal_general():

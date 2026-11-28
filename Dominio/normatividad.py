@@ -296,13 +296,13 @@ SEMILLA_PATRONAL: tuple[VersionParametro, ...] = (
         "Decision del propietario 26/11/2026 (intervalo maximo, configurable por empresa)",
         ORIGEN_PATRONAL,
     ),
-    # Valor documentado de V1 (R006: descartaba checadas a <= 30 min); doc. 03 Q-D lo
-    # propone como valor inicial configurable. V2 solo marca, nunca descarta.
+    # Decision del propietario 28/11/2026 (Q-P): ventana de duplicados de 10 min en el mismo reloj (V1 descartaba
+    # a <= 30 min, R006, y V2 solo marca). Parametro patronal con vigencia; cada empresa puede sobrescribirlo.
     VersionParametro(
         VENTANA_DUPLICADOS_S,
-        _M(30),
+        _M(10),
         Vigencia(_D2026),
-        "V1 helpers.py:520-526 (30 min), doc. 03 R006 y Q-D; configurable",
+        "Decision del propietario 28/11/2026 (Q-P: 10 min; antes 30 min de V1 R006; configurable por empresa)",
         ORIGEN_PATRONAL,
     ),
     # Decision del propietario 28/11/2026 (Q-I): anticipacion preventiva general de 60 min antes del

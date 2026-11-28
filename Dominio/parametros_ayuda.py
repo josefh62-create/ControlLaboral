@@ -124,9 +124,10 @@ _t(n.TRASLADO_MAX_S, "Hueco máximo entre una salida en una empresa y una entrad
    "Hasta ese máximo el hueco cuenta como tiempo efectivo con la etiqueta de traslado entre empresas; si lo supera "
    "queda pendiente de revisión, no se computa y emite AL10. Se configura por empresa de destino; validar con el "
    "asesor laboral.")
-_t(n.VENTANA_DUPLICADOS_S, "Ventana en que dos checadas cercanas del mismo reloj se marcan como posible duplicado.",
+_t(n.VENTANA_DUPLICADOS_S, "Ventana (inicialmente 10 minutos) en que dos checadas cercanas del mismo reloj se marcan como posible duplicado.",
    "Las checadas marcadas no se cuentan pero nunca se borran; si no se puede saber cuál sobra se pide revisión "
-   "(AL10). Ajústela si su reloj registra dos veces el mismo movimiento.")
+   "(AL10). Una comida checada en el mismo reloj fuera de la ventana no se marca. Ajústela por empresa y vigencia "
+   "si su reloj registra dos veces el mismo movimiento.")
 _t(n.INTERVALO_MAX_S, "Duración máxima de un intervalo entrada-salida que se cuenta automáticamente.",
    "Un intervalo mayor (por ejemplo, una salida que no se checó) no se cuenta y queda para revisión (AL10). Se "
    "configura por empresa.")

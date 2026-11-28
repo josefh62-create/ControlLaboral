@@ -346,11 +346,16 @@ def test_cercanas_08_0802_12_17_dan_incidencia_y_conservan_los_intervalos():
     assert [c.id for c in res.incidencias[0].checadas] == ["a", "b"]
 
 
-def test_comida_de_30_min_mismo_reloj_da_dos_intervalos_y_queda_para_revision():
-    res = emp([ck("a", 8), ck("b", 13), ck("c", 13, 30), ck("d", 18)])
-    assert duraciones(res) == [5 * 3600, 4 * 3600 + 30 * 60]
+def test_comida_de_8_min_mismo_reloj_da_dos_intervalos_y_queda_para_revision():
+    res = emp([ck("a", 8), ck("b", 13), ck("c", 13, 8), ck("d", 18)])
+    assert duraciones(res) == [5 * 3600, 4 * 3600 + 52 * 60]
     assert tipos(res) == [AMBIGUA]
     assert [c.id for c in res.incidencias[0].checadas] == ["b", "c"]
+
+
+def test_q_p_comida_de_30_min_mismo_reloj_da_dos_intervalos_sin_incidencia():
+    res = emp([ck("a", 8), ck("b", 13), ck("c", 13, 30), ck("d", 18)])
+    assert duraciones(res) == [5 * 3600, 4 * 3600 + 30 * 60] and res.incidencias == ()
 
 
 def test_duplicado_real_no_genera_incidencia_de_cercania():
