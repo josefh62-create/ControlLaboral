@@ -256,10 +256,25 @@ def test_p28_un_dia_solo_con_tiempo_pendiente_no_acredita_descanso():
     assert a.codigo == "AL08"
 
 
-def test_p28_una_racha_larga_genera_una_sola_alerta_estable_al_recalcular_con_mas_dias():
+def test_p28_una_racha_que_crece_sin_llegar_al_siguiente_multiplo_conserva_la_misma_alerta():
     corta = evaluar_descanso_semanal(_dias(7), BASE, CTX)
-    larga = evaluar_descanso_semanal(_dias(10), BASE, CTX)
+    larga = evaluar_descanso_semanal(_dias(13), BASE, CTX)
     assert [clave_deduplicacion(a) for a in corta] == [clave_deduplicacion(a) for a in larga]
+
+
+def test_q_m_la_alerta_se_repite_en_cada_multiplo_de_siete_dias_seguidos_con_clave_distinta():
+    alertas = evaluar_descanso_semanal(_dias(21), BASE, CTX)
+    assert [a.sujeto for a in alertas] == ["7_dias_seguidos", "14_dias_seguidos", "21_dias_seguidos"]
+    assert [a.dia_logico for a in alertas] == [_dias(21)[6], _dias(21)[13], _dias(21)[20]]
+    assert len({clave_deduplicacion(a) for a in alertas}) == 3
+    assert len(evaluar_descanso_semanal(_dias(14), BASE, CTX)) == 2
+    assert len(evaluar_descanso_semanal(_dias(20), BASE, CTX)) == 2
+
+
+def test_q_m_un_descanso_en_medio_reinicia_la_cuenta_de_multiplos():
+    dias = _dias(15)
+    dias.pop(7)  # dos rachas de 7 y 7 dias: una alerta cada una, ninguna llega a 14
+    assert [a.sujeto for a in evaluar_descanso_semanal(dias, BASE, CTX)] == ["7_dias_seguidos", "7_dias_seguidos"]
 
 
 def test_p28_la_racha_cruza_semanas_y_el_orden_de_los_dias_no_importa():
@@ -274,6 +289,7 @@ def test_p28_el_limite_sale_de_la_norma_versionada_y_sin_ella_es_al12():
     versiones = tuple(v for v in BASE if v.clave != n.DESCANSO_DIAS_TRABAJO_MAX) + (siete,)
     assert evaluar_descanso_semanal(_dias(7), versiones, CTX) == ()
     assert len(evaluar_descanso_semanal(_dias(8), versiones, CTX)) == 1
+    assert len(evaluar_descanso_semanal(_dias(16), versiones, CTX)) == 2  # el multiplo sigue al limite versionado
     sin_norma = tuple(v for v in BASE if v.clave != n.DESCANSO_DIAS_TRABAJO_MAX)
     (a,) = evaluar_descanso_semanal(_dias(7), sin_norma, CTX)
     assert a.codigo == "AL12" and a.sujeto == f"falta:{n.DESCANSO_DIAS_TRABAJO_MAX}"

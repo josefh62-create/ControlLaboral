@@ -276,11 +276,13 @@ def evaluar_proximidad_limite_ordinario(
 
 
 def evaluar_descanso_semanal(dias_trabajados, versiones, ctx: ContextoAlerta, *, dias_pendientes=()) -> tuple[Alerta, ...]:
-    """AL08 / P-28: racha de dias seguidos sin descanso acreditado que supera el maximo del art. 69.
+    """AL08 / P-28 y Q-M: racha de dias seguidos sin descanso acreditado que alcanza un multiplo de (maximo del art. 69 + 1).
 
-    Un dia con tiempo solo pendiente NO acredita descanso (cuenta en la racha). Una alerta por racha, en el
-    dia que la completa (maximo + 1): crece la racha y la clave no cambia. Cruza semanas, por lo que la
-    identidad no lleva periodo. El maximo sale de la norma versionada; sin el, AL12 (sin inventar uno).
+    Con el maximo de 6 dias, la alerta sale en el 7.o, 14.o, 21.o... dia consecutivo (decision del propietario,
+    28/11/2026), una por multiplo y con clave distinta (el `sujeto` lleva el numero de dias). Un dia con tiempo
+    solo pendiente NO acredita descanso (cuenta en la racha). Si la racha crece sin llegar al siguiente
+    multiplo, la alerta ya emitida conserva su clave. Cruza semanas, por lo que la identidad no lleva periodo.
+    El maximo sale de la norma versionada; sin el, AL12 (sin inventar uno).
     """
     alertas, motivos, racha, previo = [], set(), 0, None
     for dia in sorted(set(dias_trabajados) | set(dias_pendientes)):
@@ -291,7 +293,7 @@ def evaluar_descanso_semanal(dias_trabajados, versiones, ctx: ContextoAlerta, *,
         except _ERRORES_DE_CONFIGURACION as error:
             motivos.add(_motivo_de(error))
             continue
-        if racha == limite + 1:
+        if racha % (limite + 1) == 0:
             alertas.append(_alerta(ctx, AL08, dia_logico=dia, sujeto=f"{racha}_dias_seguidos", periodo=None))
     alertas += [_alerta(ctx, AL12, sujeto=m) for m in sorted(motivos)]
     return tuple(alertas)
