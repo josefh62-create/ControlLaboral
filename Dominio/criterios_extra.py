@@ -12,8 +12,11 @@ de parametro, sin tocar el resto (plan 5.2-4). Hoy existe `semanal_con_acuerdo`:
    se divide exactamente: la extra son sus ultimos segundos. Si la extra supera todo el exceso (solo ocurre
    cuando el horario acordado rebasa el tope), el remanente se asigna a los ultimos minutos programados de
    la semana, en orden cronologico inverso, con la alerta AL15. El tiempo nunca se pierde ni se bloquea.
-3. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo o distinto dentro de la semana de
-   transicion, semana sin resolver) NO se inventa: queda `pendiente` de clasificacion, la semana
+3. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo, semana sin resolver) NO se inventa. La
+   semana de transicion (el tope cambia dentro de la semana, P-34) se trata segun la politica versionada
+   `POLITICA_SEMANA_TRANSICION` (Q-F): acotada (tope menor = extra posible, sobre el tope mayor = segura, franja
+   intermedia pendiente) o pendiente total; sin politica o con un valor desconocido, pendiente total. Lo pendiente
+   no se inventa: queda `pendiente` de clasificacion, la semana
    `provisional` con AL12 y la evidencia intacta (plan 8; doc. 03 8.2).
 
 El tope sale siempre de `resolver_vigente` (nunca de una constante). Aqui no se reparten tramos
@@ -27,7 +30,7 @@ from typing import Protocol, runtime_checkable
 from Dominio import normatividad as n
 from Dominio.calendario import AL12
 from Dominio.horarios import _ERRORES_DE_CONFIGURACION, AL15, CONFIRMADO, _motivo_de
-from Dominio.modelos import Vigencia
+from Dominio.modelos import ORIGEN_PATRONAL, Vigencia
 from Dominio.normatividad import resolver_vigente
 from Dominio.segmentacion import CLASE_DENTRO, JornadaClasificada, ResultadoSegmentacion, Segmento
 from Dominio.tiempo import Intervalo
@@ -140,6 +143,17 @@ def _topes_semanales(versiones, semana: Vigencia | None):
     return (min(valores), max(valores)), None
 
 
+def _politica_de_transicion(versiones, semana: Vigencia):
+    """(politica, None) vigente al inicio de la semana, o (None, motivo): sin politica no se decide nada."""
+    try:
+        valor = resolver_vigente(versiones, n.POLITICA_SEMANA_TRANSICION, semana.desde, ORIGEN_PATRONAL).valor
+    except _ERRORES_DE_CONFIGURACION as error:
+        return None, _motivo_de(error)
+    if valor not in (n.TRANSICION_ACOTADA, n.TRANSICION_PENDIENTE_TOTAL):
+        return None, f"politica_invalida:{n.POLITICA_SEMANA_TRANSICION}"
+    return valor, None
+
+
 def _asignar_de_atras(confirmados, indices, restante, tomado, origen) -> int:
     """Toma `restante` segundos de los segmentos `indices` empezando por el mas reciente; devuelve lo que sobra."""
     for i in reversed(indices):
@@ -201,6 +215,12 @@ class SemanalConAcuerdo:
         motivos = {m for s in ordenados for m in s.motivos}
         topes, motivo = _topes_semanales(versiones, semana)
         alertas: set[str] = set()
+        if topes is not None and topes[0] != topes[1]:  # transicion: la politica versionada decide como se trata
+            politica, motivo_politica = _politica_de_transicion(versiones, semana)
+            if politica != n.TRANSICION_ACOTADA:
+                topes, motivo = None, MOTIVO_TRANSICION
+                if motivo_politica:
+                    motivos.add(motivo_politica)
         if topes is None:
             motivos.add(motivo)
             piezas = [PiezaAsignada(s, PENDIENTE, None, motivo) for s in confirmados]

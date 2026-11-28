@@ -400,3 +400,53 @@ def test_propiedad_el_tope_se_lee_de_la_version_vigente_y_no_del_codigo():
     seg, _ = segmentar_semana(LUN_2027, {d: [(8, 17)] for d in range(6)})
     asig = asignar_extra(seg, otro)[0]
     assert asig.tope_semanal_s == 40 * H and asig.extra_s == 14 * H
+
+
+# --- Q-F / P-34: la semana de transicion es un parametro de politica versionado ---------------------
+
+TRANSICION = date(2026, 12, 28)
+
+
+def _trabajo_49h():
+    programa = {d: [(8, 16)] for d in range(6)}
+    return {**exacto(programa), 0: [(8, 17)]}, programa  # 49 h en una semana de 46/48 h
+
+
+def test_q_f_la_politica_de_transicion_se_siembra_acotada_como_parametro_patronal():
+    (v,) = [x for x in n.SEMILLA_PATRONAL if x.clave == n.POLITICA_SEMANA_TRANSICION]
+    assert v.valor == n.TRANSICION_ACOTADA and v.origen == "patronal" and "Q-F" in v.fuente
+
+
+def test_q_f_politica_acotada_conserva_el_comportamiento_de_extra_segura_y_franja_pendiente():
+    trabajado, programa = _trabajo_49h()
+    asig = semana_asignada(TRANSICION, trabajado, programa)
+    assert (asig.ordinario_s, asig.extra_s, asig.pendiente_s) == (46 * H, H, 2 * H)
+
+
+def test_q_f_politica_pendiente_total_deja_todo_lo_confirmado_pendiente_sin_prorratear():
+    trabajado, programa = _trabajo_49h()
+    pendiente_total = VersionParametro(
+        n.POLITICA_SEMANA_TRANSICION, n.TRANSICION_PENDIENTE_TOTAL, Vigencia(date(2026, 1, 1)), "prueba", "patronal"
+    )
+    versiones = tuple(v for v in BASE if v.clave != n.POLITICA_SEMANA_TRANSICION) + (pendiente_total,)
+    asig = semana_asignada(TRANSICION, trabajado, programa, versiones=versiones)
+    assert (asig.ordinario_s, asig.extra_s, asig.pendiente_s) == (0, 0, 49 * H)
+    assert asig.provisional and AL12 in asig.alertas and asig.tope_semanal_s is None
+    assert all(p.motivo == f"semana_transicion:{n.ORDINARIA_SEMANAL_S}" for p in asig.piezas)
+
+
+@pytest.mark.parametrize("valor,motivo", [(None, f"falta:{n.POLITICA_SEMANA_TRANSICION}"), (7, f"politica_invalida:{n.POLITICA_SEMANA_TRANSICION}")])
+def test_q_f_sin_politica_o_con_valor_desconocido_nada_se_decide_y_queda_provisional(valor, motivo):
+    trabajado, programa = _trabajo_49h()
+    versiones = tuple(v for v in BASE if v.clave != n.POLITICA_SEMANA_TRANSICION)
+    if valor is not None:
+        versiones += (VersionParametro(n.POLITICA_SEMANA_TRANSICION, valor, Vigencia(date(2026, 1, 1)), "prueba", "patronal"),)
+    asig = semana_asignada(TRANSICION, trabajado, programa, versiones=versiones)
+    assert asig.provisional and motivo in asig.motivos and AL12 in asig.alertas
+    assert (asig.extra_s, asig.pendiente_s) == (0, 49 * H)
+
+
+def test_q_f_una_semana_sin_cambio_de_tope_no_consulta_la_politica_de_transicion():
+    versiones = tuple(v for v in BASE if v.clave != n.POLITICA_SEMANA_TRANSICION)
+    asig = semana_asignada(LUN_2027, exacto(), versiones=versiones)
+    assert asig.provisional is False and asig.motivos == ()

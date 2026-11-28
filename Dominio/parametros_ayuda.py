@@ -136,6 +136,14 @@ _t(n.SEMANA_INICIO_DIA, "Día en que inicia la semana laboral (0 = lunes … 6 =
 _t(n.ANTICIPACION_PREVENTIVA_S, "Anticipación con que avisan las alertas preventivas antes de llegar a un tope.",
    "Controla AL01 y AL03: avisa cuando el acumulado está a ese tiempo o menos del tope. Sin valor no hay avisos "
    "preventivos. Se configura por empresa.")
+_t(n.UMBRAL_EXTRA_SEMANAL_S, "Umbral interno de tiempo extra semanal que la empresa fija por debajo de los límites legales.",
+   "Si la extra confirmada de la semana lo rebasa se emite AL11 (advertencia administrativa); sin valor no se "
+   "evalúa. Es independiente de la anticipación de AL03 y no sustituye ningún límite legal. Se configura por "
+   "empresa y vigencia.")
+_t(n.POLITICA_SEMANA_TRANSICION, "Cómo se trata la semana en que cambia el tope semanal (28/12/2026 al 03/01/2027) mientras no haya criterio jurídico aprobado.",
+   "Valor 1 (acotada, decisión del propietario): con el tope menor la extra es posible, sobre el tope mayor es segura y "
+   "la franja intermedia queda pendiente de clasificar con AL12. Valor 0: todo el tiempo de la semana queda "
+   "pendiente. Sin valor o con otro valor, la semana queda provisional (AL12).")
 _t(n.TOL_ENTRADA_ANTICIPADA_S, "Margen administrativo de entrada anticipada (0 a 15 minutos).",
    "El tiempo trabajado fuera de horario dentro de este margen, pegado al inicio del día, queda pendiente hasta que "
    "RH confirme si fue trabajo (TO06)." + _TOLERANCIA)
