@@ -417,3 +417,60 @@ def test_q_m_solo_se_reportan_las_alertas_de_la_semana_calculada_aunque_la_racha
     r = calcular_semana(entrada(LUN_2027, exacto(), dias_trabajados_previos=_dias_previos(13)))
     (a,) = con_codigo(r, "AL08")  # el 7.o dia cayo en la semana anterior; el 14.o es el lunes de esta semana
     assert a.dia_logico == LUN_2027 and a.sujeto == "14_dias_seguidos"
+
+
+# --- Semana vacia, semana inconsistente y turno que cruza el cierre de la semana --------------------------------
+
+def test_una_semana_sin_checadas_es_un_resultado_valido_y_vacio():
+    r = calcular_semana(entrada(LUN_2027, {}))
+    assert r.estado == ESTADO_CALCULADO and r.confirmado_s == 0 and r.alertas == () and r.invariantes == ()
+    assert r.extra.semana == r.semana
+
+
+def test_la_semana_pedida_debe_coincidir_con_la_que_calcula_la_politica_de_la_empresa():
+    domingo = patronal(n.SEMANA_INICIO_DIA, 6, "AEI")  # la empresa inicia la semana el domingo, no el lunes
+    r = calcular_semana(entrada(LUN_2027, exacto(), versiones=BASE + (domingo,)))
+    assert r.estado == ESTADO_PROVISIONAL and "semana_inconsistente" in r.motivos
+    assert any(a.codigo == "AL12" and a.sujeto == "semana_inconsistente" for a in r.alertas)
+
+
+def test_un_turno_que_cruza_el_cierre_de_la_semana_conserva_su_tiempo_en_la_semana_siguiente():
+    nocturno = Horario_nocturno_domingo()
+    r = calcular_semana(entrada(LUN_2027, {6: [(22, 30)]}, horarios=[nocturno]))  # domingo 22:00 a lunes 06:00
+    assert r.confirmado_s == 2 * H and len(r.otras_semanas) == 1 and r.otras_semanas[0].confirmado_s == 6 * H
+    assert r.otras_semanas[0].semana == Vigencia(LUN_2027 + timedelta(days=7), LUN_2027 + timedelta(days=14))
+    assert r.invariantes == () and r.estado == ESTADO_CALCULADO  # ningun segundo se pierde ni se mezcla con la otra semana
+
+
+def Horario_nocturno_domingo():
+    from Dominio.horarios import DiaHorario, Horario
+    from Dominio.tiempo import Intervalo
+
+    return Horario("DOM", Vigencia(date(2026, 1, 1)), "nocturna", "America/Mexico_City",
+                   {6: DiaHorario((Intervalo(22 * H, 30 * H),))}, frozenset(), "AEI")
+
+
+def test_en_la_semana_de_transicion_no_hay_un_tope_unico_y_por_tanto_no_hay_aviso_semanal_al01():
+    r = _transicion({d: [(8, 16)] for d in range(5)} | {5: [(8, 14)]})  # 46 h: llegaria al tope menor
+    assert [a for a in con_codigo(r, "AL01") if a.sujeto == "semanal"] == []
+
+
+# --- AL13 de menores: cada prohibicion sale del regimen por edad -----------------------------------------------
+
+NACIMIENTO_17 = date(2009, 6, 1)  # 17 anos en enero de 2027
+
+
+def _sujetos_al13(trabajado, programa=None, **kw):
+    r = calcular_semana(entrada(LUN_2027, trabajado, programa, fecha_nacimiento=NACIMIENTO_17, **kw))
+    return {a.sujeto for a in con_codigo(r, "AL13")}
+
+
+def test_al13_de_menores_trabajar_despues_de_las_22_h_domingo_o_descanso_obligatorio():
+    tarde = {**exacto(), 0: [(14, 23)]}
+    assert "nocturno_menor_prohibido" in _sujetos_al13(tarde, {**exacto(), 0: [(14, 23)]})
+    assert "nocturno_menor_prohibido" not in _sujetos_al13({**exacto(), 0: [(14, 22)]}, {**exacto(), 0: [(14, 22)]})  # 22:00 exacto es valido
+    assert "domingo_prohibido" in _sujetos_al13({**exacto(), 6: [(8, 12)]})
+    from Dominio.calendario import CalendarioAnual
+
+    festivo = tuple(CalendarioAnual(a, frozenset({LUN_2027}) if a == 2027 else frozenset(), confirmado=True) for a in range(2026, 2032))
+    assert "descanso_obligatorio_prohibido" in _sujetos_al13(exacto(), calendarios=festivo)

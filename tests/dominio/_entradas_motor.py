@@ -23,13 +23,15 @@ def checadas_de(lunes, trabajado, reloj="R-AEI", empresa="AEI"):
 
 def entrada(lunes, trabajado, programa=None, *, regimen="diurna", tolerancia=0, versiones=BASE, checadas=None,
             horarios=None, calendarios=CALENDARIOS, empresa="AEI", **kw):
-    """Entrada de la semana que empieza en `lunes` (tolerancia 0: todo lo trabajado se confirma)."""
+    """Entrada de la semana que empieza en `lunes` (tolerancia 0: todo lo trabajado se confirma).
+
+    `tolerancia=None` no agrega ninguna tolerancia (para quien aporta las suyas en `versiones`)."""
     if horarios is None:
         horarios = [horario(PROGRAMA_46 if programa is None else programa, regimen)]
     return EntradaSemana(
         "T-1", empresa, Vigencia(lunes, lunes + timedelta(days=7)), "America/Mexico_City",
         tuple(checadas_de(lunes, trabajado) if checadas is None else checadas), tuple(horarios), tuple(calendarios),
-        tuple(versiones) + tolerancias(tolerancia), **kw,
+        tuple(versiones) + (() if tolerancia is None else tolerancias(tolerancia)), **kw,
     )
 
 
