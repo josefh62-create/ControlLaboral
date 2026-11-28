@@ -120,6 +120,8 @@ ControlLaboral/                         (raíz del repositorio; V2, independient
 │   ├── alertas.py                      AL01–AL15 como funciones puras + clave de deduplicación
 │   ├── alimentos.py                    derecho a alimentos por T.E. según reglas configuradas
 │   ├── invariantes.py                  invariantes de plan §5.4
+│   ├── huella.py                       serialización canónica y SHA-256 (`huella_entradas`, P43)
+│   ├── parametros_ayuda.py             texto de propósito y uso de cada clave de parámetro (fuente única del manual, E6)
 │   └── motor_jornada.py                `calcular_semana(EntradaSemana) -> ResultadoSemana` (composición)
 ├── Servicios/
 │   ├── servicio_importacion.py         archivo original + hash + lote + parser + checadas (insert-only)
@@ -267,6 +269,8 @@ Servicios transversales sin pantalla propia: `servicio_calculo_semana`, `servici
 `calcular_semana(entrada: EntradaSemana) -> ResultadoSemana`, función pura. **No** lee la BD, el sistema de archivos ni la fecha del equipo.
 
 `EntradaSemana` (todo explícito): empleado (id, fecha de nacimiento si aplica), patrón, semana laboral (inicio/fin con zona), checadas originales de **todos los relojes** de la semana con empresa/reloj de origen, complementos administrativos **aprobados** (marcados con su origen), aclaraciones pendientes, asignaciones de horario vigentes en cada día, versiones de norma/política/calendario aplicables por día, versión del motor y criterio. `ResultadoSemana`: segmentos, totales por categoría, pendientes, alertas, invariantes verificados, versiones usadas y `estado` (`calculado` | `provisional`).
+
+**Implementación (E1-T7, `Dominio/motor_jornada.py`).** `EntradaSemana(trabajador, empresa, semana, zona, checadas, horarios, calendarios, versiones, complementos, confirmaciones, autorizaciones, dias_trabajados_previos, fecha_nacimiento, criterio, instante_referencia, umbral_desfase_s, version_motor)`; `calcular_semana` nunca lanza por datos o parámetros faltantes, ambiguos o inválidos (devuelve `provisional` con AL12 por motivo); solo AL12 bloquea el cierre. El resultado trae `versiones_usadas` (vigentes en las fechas de la semana; las patronales solo de las empresas involucradas), `huella_entradas` (SHA-256 canónica, independiente del orden de las colecciones) y `huella_reglas`, cuyo prefijo forma la `version` de cada alerta (misma regla y versión → misma clave de deduplicación). El tiempo de la jornada que cae en otra semana laboral se conserva en `otras_semanas`. Parámetros nuevos: `politica_semana_transicion` (Q-F; sembrado «acotada») y `umbral_extra_semanal_s` (AL11, Q-K; sin valor sembrado).
 
 ### 8.2 Tubería (pasos del plan §5.1–5.3 como funciones)
 
