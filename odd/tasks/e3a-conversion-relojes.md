@@ -72,5 +72,7 @@ Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main
 - 02/12/2026: corrección acotada tras verificación independiente (TDD: RED observado, luego GREEN; `pytest -q -W error`: 1 357 passed, 1 skipped, antes 1 350). D1: en tarjetas horarias una salida anterior a la entrada se rechaza («posible turno que cruza la medianoche; revise»), igual se conserva; un datetime con fecha distinta a la de la fila se rechaza (hora pura con base 1899-12-30/31 se acepta). D2: filas con checadas tras «Horas totales» y fuera de un bloque se rechazan y cuentan en `filas_leidas` (vacías, encabezados y de periodo se ignoran). D3: si se agrega `.xlsx` y ese archivo existe, `confirmar_sobrescribir` (inyectable, No por defecto) decide; con la ruta `.xlsx` completa vale la confirmación del diálogo. D5: antes de exportar se recalcula el SHA-256 de cada original; si cambió o no se lee, no se exporta, se vuelve a consolidar, se refresca la pantalla y se avisa cuál archivo cambió.
 - 02/12/2026: D4 (TDD: RED 1 fallo → GREEN; 5 pruebas nuevas; `pytest -q -W error`: 1 362 passed, 1 skipped). Reales del 18 al 24/11: 957 checadas, sin advertencias.
 
+- 02/12/2026: prueba manual del propietario: informa que, al parecer, funcionó perfectamente, incluso con archivo CSV (sin más detalle de archivos, tema ni cifras).
+
 ## Siguiente paso
-Prueba manual del propietario con los tres relojes de BATAB; después E3 (BD, lotes, deduplicación) o la siguiente tarea que indique el propietario.
+Decisión del propietario: push y PR de E1-7 y E3a, o E3 (BD, lotes, deduplicación).
