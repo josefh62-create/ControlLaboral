@@ -116,21 +116,24 @@ def test_sentido_declarado_manda_sobre_la_alternancia():
 
 
 def test_intervalo_mas_largo_que_el_maximo_se_marca_y_no_se_cuenta():
-    # falta de salida a media secuencia desplazaria todo el emparejamiento
-    res = emp([ck("a", 8), ck("b", 8, dia=5), ck("c", 17, dia=5)])
-    assert duraciones(res) == [9 * 3600]
+    # T9: sin sentido solo se empareja dentro del mismo dia logico; 00:30-17:00 (16 h 30) del mismo dia excede
+    # el maximo y la checada de cierre se reinterpreta como nueva entrada (cierra con la siguiente)
+    res = emp([ck("a", 0, 30), ck("b", 17), ck("c", 18)])
+    assert duraciones(res) == [3600]
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("b", "c")]
     assert tipos(res) == [INTERVALO_EXCEDIDO]
     assert {c.id for c in res.incidencias[0].checadas} == {"a", "b"}
 
 
 def test_b1_falta_de_salida_el_dia_1_no_desplaza_el_resto_de_la_semana():
-    # sin sentido: d1 entrada sin salida; d2 y d3 completos
+    # sin sentido: d1 entrada sin salida; d2 y d3 completos. T9: la del d1 es omision (`impar`), ya no se
+    # reporta como intervalo excedido contra la del d2
     res = emp([ck("a", 8), ck("b", 8, dia=5), ck("c", 17, dia=5),
                ck("d", 8, dia=6), ck("e", 17, dia=6)])
     assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("b", "c"), ("d", "e")]
     assert duraciones(res) == [9 * 3600, 9 * 3600]
-    assert tipos(res) == [INTERVALO_EXCEDIDO]
-    assert {c.id for c in res.incidencias[0].checadas} == {"a", "b"}
+    assert tipos(res) == [IMPAR]
+    assert [c.id for c in res.incidencias[0].checadas] == ["a"]
 
 
 def test_b1_con_sentido_declarado_tambien_se_marca_y_no_se_cuenta():
@@ -360,4 +363,96 @@ def test_q_p_comida_de_30_min_mismo_reloj_da_dos_intervalos_sin_incidencia():
 
 def test_duplicado_real_no_genera_incidencia_de_cercania():
     res = emp([ck("a", 8), ck("b", 8, 2), ck("c", 17)])
+    assert res.incidencias == ()
+
+
+# --- Emparejamiento dentro del dia logico (decision del propietario 02/12/2026) -------------
+
+from Dominio.horarios import dia_logico_de_checada  # noqa: E402
+from _semanas_extra import horario  # noqa: E402
+
+SEMANA_REAL = [  # defecto reproducido: un reloj, sin sentido declarado (dia, hora, minuto)
+    (6, 8, 32), (6, 16, 45), (7, 16, 52), (8, 8, 6), (8, 16, 45),
+    (9, 14, 49), (11, 8, 45), (11, 17, 20), (12, 8, 48), (12, 16, 57),
+]
+NOCTURNO = horario({d: [(22, 30)] for d in range(5)}, "nocturna")  # 22:00 a 06:00 del dia siguiente
+DIA_NOCTURNO = dia_logico_de_checada((NOCTURNO,))
+
+
+def _semana_real():
+    return [ck(f"c{i}", h, m, dia=d) for i, (d, h, m) in enumerate(SEMANA_REAL)]
+
+
+def _por_dia(res):
+    return sorted((i.desde.fecha_local.day, i.intervalo.duracion) for i in res.intervalos)
+
+
+def _impares(res):
+    return sorted(c.fecha_local.day for i in res.incidencias if i.tipo == IMPAR for c in i.checadas)
+
+
+def test_t9_semana_real_una_checada_suelta_es_omision_y_no_se_empareja_con_otro_dia():
+    res = emp(_semana_real())
+    assert _por_dia(res) == [
+        (6, 8 * 3600 + 13 * 60), (8, 8 * 3600 + 39 * 60), (11, 8 * 3600 + 35 * 60), (12, 8 * 3600 + 9 * 60)
+    ]
+    assert _impares(res) == [7, 9]
+    assert tipos(res) == [IMPAR, IMPAR]  # nada mas (sin intervalo excedido)
+
+
+def test_t9_la_semana_real_no_depende_del_orden_de_entrada():
+    esperado = emp(_semana_real())
+    for semilla in range(6):
+        barajadas = _semana_real()
+        random.Random(semilla).shuffle(barajadas)
+        res = emp(barajadas)
+        assert res.intervalos == esperado.intervalos and res.incidencias == esperado.incidencias
+
+
+def test_t9_entrada_en_un_reloj_y_salida_en_otro_el_mismo_dia_es_un_par():
+    res = emp([ck("e", 8, **CATAB), ck("s", 17, **AEI)])
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("e", "s")]
+    assert res.incidencias == ()
+
+
+def test_t9_una_checada_unica_en_cada_extremo_de_la_semana_es_impar():
+    res = emp([ck("a", 8, dia=4), ck("b", 8, dia=6), ck("c", 17, dia=6), ck("d", 17, dia=10)])
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("b", "c")]
+    assert _impares(res) == [4, 10]
+
+
+def test_t9_tres_checadas_en_un_dia_son_un_par_y_una_impar_sin_tocar_el_dia_siguiente():
+    res = emp([ck("a", 8), ck("b", 12), ck("c", 13), ck("d", 8, dia=5), ck("e", 17, dia=5)])
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("a", "b"), ("d", "e")]
+    (inc,) = res.incidencias
+    assert inc.tipo == IMPAR and [c.id for c in inc.checadas] == ["c"]
+
+
+def test_t9_turno_nocturno_con_salida_omitida_no_se_traga_el_turno_siguiente():
+    res = emp(
+        [ck("a", 22, dia=4), ck("b", 22, dia=5), ck("c", 6, dia=6)], dia_logico=DIA_NOCTURNO
+    )
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("b", "c")]
+    assert tipos(res) == [IMPAR]
+    assert res.incidencias[0].checadas[0].id == "a"
+
+
+def test_t9_turno_nocturno_completo_y_salida_tardia_se_cuentan_con_el_dia_logico():
+    res = emp(
+        [ck("a", 22, dia=4), ck("b", 6, dia=5), ck("c", 22, dia=5), ck("d", 7, 30, dia=6)],
+        dia_logico=DIA_NOCTURNO,
+    )
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("a", "b"), ("c", "d")]
+    assert res.incidencias == ()
+
+
+def test_t9_sin_horario_nocturno_la_checada_de_madrugada_queda_impar_y_no_se_cuenta():
+    res = emp([ck("a", 22, dia=4), ck("b", 6, dia=5)])  # consecuencia aceptada por el propietario
+    assert res.intervalos == ()
+    assert _impares(res) == [4, 5]
+
+
+def test_t9_con_sentido_declarado_en_ambas_se_conserva_el_cruce_de_medianoche():
+    res = emp([ck("a", 22, dia=4, sentido="entrada"), ck("b", 6, dia=5, sentido="salida")])
+    assert [(i.desde.id, i.hasta.id) for i in res.intervalos] == [("a", "b")]
     assert res.incidencias == ()

@@ -308,15 +308,18 @@ def calcular_semana(entrada: EntradaSemana) -> ResultadoSemana:
     criterio = obtener_criterio(entrada.criterio)
     motivos: set[str] = set()
 
+    dia_de = dia_logico_de_checada(entrada.horarios)
     marcadas = _o_pendiente(
         motivos,
         lambda: marcar_checadas(
             entrada.checadas, versiones, instante_referencia=entrada.instante_referencia,
-            umbral_desfase_s=entrada.umbral_desfase_s, dia_logico=dia_logico_de_checada(entrada.horarios),
+            umbral_desfase_s=entrada.umbral_desfase_s, dia_logico=dia_de,
         ),
         lambda: tuple(ChecadaMarcada(c, frozenset()) for c in ordenar_checadas(entrada.checadas)),
     )
-    emparejamiento = _o_pendiente(motivos, lambda: emparejar(marcadas, versiones), ResultadoEmparejamiento)
+    emparejamiento = _o_pendiente(
+        motivos, lambda: emparejar(marcadas, versiones, dia_logico=dia_de), ResultadoEmparejamiento
+    )
     efectivo = construir_intervalos_efectivos(
         emparejamiento.intervalos, entrada.horarios, zona, versiones=versiones,
         complementos=entrada.complementos, confirmaciones=entrada.confirmaciones,

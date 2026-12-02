@@ -481,3 +481,19 @@ def test_al13_de_menores_trabajar_despues_de_las_22_h_domingo_o_descanso_obligat
 
     festivo = tuple(CalendarioAnual(a, frozenset({LUN_2027}) if a == 2027 else frozenset(), confirmado=True) for a in range(2026, 2032))
     assert "descanso_obligatorio_prohibido" in _sujetos_al13(exacto(), calendarios=festivo)
+
+
+# --- T9: una checada suelta a media semana es omision visible (decision 02/12/2026) -------------------------
+
+def test_checada_suelta_a_media_semana_genera_impar_y_alerta_sin_perder_el_resto():
+    from _entradas_motor import checadas_de
+
+    martes = LUN_2027 + timedelta(days=1)
+    checadas = [c for c in checadas_de(LUN_2027, exacto())
+                if not (c.fecha_local == martes and c.id.endswith("-s"))]  # el martes solo checo entrada
+    r = calcular_semana(entrada(LUN_2027, {}, checadas=checadas))
+    assert [(i.tipo, i.checadas[0].fecha_local) for i in r.emparejamiento.incidencias] == [("impar", martes)]
+    assert len(r.emparejamiento.intervalos) == 5  # el miercoles no se empareja con la entrada del martes
+    al10 = con_codigo(r, "AL10")
+    assert len(al10) == 1 and al10[0].dia_logico == martes
+    assert r.ordinario_s == 38 * H  # 46 h menos las 8 h del martes omitidas
