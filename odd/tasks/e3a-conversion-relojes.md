@@ -50,7 +50,7 @@ Rutas: todas delegadas (2+ archivos no triviales).
 - El Genérico lo reconoce V1 (fila 1: B `Name`, C `No.`, D `Date/Time`).
 
 ## Entrega
-Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main` (ya elegida). Commits locales, **sin push** (propietario, 02/12/2026). Pronóstico ~1 100 líneas con pruebas: un PR por tarea. RDD: off.
+Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main` (ya elegida). Push y PR autorizados por el propietario (02/12/2026): T1 #14 (`feat/e3a-1-formatos`), T2 #15 (`feat/e3a-2-consolidacion`), T3 #16 (`feat/e3a-conversion-relojes`), apilados sobre E1-7 (#13). Pronóstico ~1 100 líneas con pruebas: un PR por tarea. RDD: off.
 
 ## Preguntas abiertas
 - D5 resuelta.
@@ -76,4 +76,4 @@ Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main
 - 02/12/2026: el propietario informa que V1 reconoció perfectamente el Genérico generado (criterio de aceptación cumplido).
 
 ## Siguiente paso
-E3a cerrada en local. Decisión del propietario: push y PR de E1-7 y E3a, E2 (catálogos) o E3 (BD, lotes, deduplicación).
+Revisión y fusión de #11 a #16 por el propietario; después E2 (catálogos) o E3 (BD, lotes, deduplicación). Los PR #3 a #10 se fusionaron rama sobre rama y al 02/12/2026 no están en `main`.
