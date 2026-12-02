@@ -73,6 +73,7 @@ Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main
 - 02/12/2026: D4 (TDD: RED 1 fallo → GREEN; 5 pruebas nuevas; `pytest -q -W error`: 1 362 passed, 1 skipped). Reales del 18 al 24/11: 957 checadas, sin advertencias.
 
 - 02/12/2026: prueba manual del propietario: informa que, al parecer, funcionó perfectamente, incluso con archivo CSV (sin más detalle de archivos, tema ni cifras).
+- 02/12/2026: el propietario informa que V1 reconoció perfectamente el Genérico generado (criterio de aceptación cumplido).
 
 ## Siguiente paso
-Decisión del propietario: push y PR de E1-7 y E3a, o E3 (BD, lotes, deduplicación).
+E3a cerrada en local. Decisión del propietario: push y PR de E1-7 y E3a, E2 (catálogos) o E3 (BD, lotes, deduplicación).
