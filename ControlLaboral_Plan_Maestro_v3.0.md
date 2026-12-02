@@ -72,7 +72,7 @@ El decreto publicado el 1 de mayo de 2026 modifica, entre otros, los artículos 
 | Excedente extraordinario | 68 | Hasta 240 min adicionales por semana; jornada total máxima 720 min diarios |
 | Descanso semanal | 69 | Al menos un día por seis trabajados |
 | Domingo | 71 | Identificar trabajo dominical para tratamiento correspondiente |
-| Descanso y festivos | 73–75 | Identificar trabajo en descanso semanal y obligatorio, sin confundirlo automáticamente con horas extra |
+| Descanso y festivos | 73–75 | Identificar trabajo en descanso semanal y obligatorio. Todo el tiempo confirmado en esos días es extra de una **categoría aparte** («extra por descanso/festivo trabajado»), fuera de los límites del art. 66 y del tope ordinario semanal (decisión del propietario, 02/12/2026; por validar con el asesor laboral) |
 | Emergencias | 65, 67 | Tratamiento separado y revisión jurídica; no aplicar mecánicamente la regla ordinaria |
 | Menores de edad | 175–178 | Restricciones especiales; no usar automáticamente reglas de adultos |
 | Registro electrónico | 132 XXXIV, 994 IV Bis | Evidencia individual, inicio y fin, exportación a autoridad, acreditación de acuerdo cuando proceda |
@@ -222,7 +222,7 @@ Para cada intervalo, dividir en fronteras relevantes: inicio/fin de horario, des
 3. **Límites:** con esa asignación se evalúan los límites del art. 66 (4 h/día, 4 días/semana), el tope diario de 12 h del art. 68 y los tramos doble/triple. Nunca se cargan al último día todas las extras de la semana.
 4. El criterio se guarda en cada semana calculada. Si el reglamento STPS o el dictamen lo cambian, se crea una nueva versión del parámetro, sin cambiar código.
 
-El trabajo efectivo confirmado antes del inicio o después del fin acordado es exceso diario y es candidato a extra según el criterio anterior; no desplazar automáticamente el horario por una entrada tardía. Las redistribuciones válidas se evalúan como excepción explícita. Los descansos semanales/festivos y regímenes especiales requieren clasificación propia y revisión de posibles concurrencias.
+El trabajo efectivo confirmado antes del inicio o después del fin acordado es exceso diario y es candidato a extra según el criterio anterior; no desplazar automáticamente el horario por una entrada tardía. Las redistribuciones válidas se evalúan como excepción explícita. Descanso semanal y descanso obligatorio trabajados (decisión del propietario, 02/12/2026; por validar con el asesor laboral; LFT arts. 73 y 75): TODO el tiempo confirmado en ellos es extra de una categoría propia, **separada** de doble/triple; no consume el tope diario ni los días por semana del art. 66, no se parte en doble/triple, no cuenta para el tope ordinario semanal y no compensa faltantes. El descanso obligatorio se detecta por fecha real (un turno nocturno que cruza a un festivo se parte en la medianoche) y el descanso semanal por día lógico; un turno programado en festivo (p. ej. vigilantes) también entra. El día de empresa, el domingo común y los días no programados quedan como antes. Se separa antes de comparar contra el tope y se conserva resuelto aun en la semana de transición o con tope no resuelto. Ejemplo 2027 (46 h): 40 h de lunes a viernes + 8 h en domingo de descanso = 40 h ordinarias, 0 h doble/triple y 8 h de la categoría nueva; 48 h de lunes a sábado + 8 h en descanso = 46 h ordinarias, 2 h de extra del art. 66 y 8 h de la categoría nueva. Los regímenes especiales siguen requiriendo clasificación propia.
 
 Ejemplo horario 07:00–12:00 y 13:00–16:00; checadas 06:50, 12:00, 13:00, 16:25. Si todo el tiempo fuera de horario fue efectivamente trabajado: 8 h normales y 35 min extras. Si los 10 min previos fueron solo presencia, 25 min extras; si no se sabe, conservar esos 10 min como pendientes.
 
@@ -273,7 +273,7 @@ para cada trabajador y semana:
 
 - Presencia reconstruida = tiempo efectivo confirmado + descansos/no laborado + tiempo pendiente, cuando los intervalos sean completos y no superpuestos.
 - Tiempo efectivo confirmado = ordinario + extraordinario + trabajo especial clasificado como categoría base independiente. Etiquetas domingo, festivo, alerta, autorización y exceso legal no se suman nuevamente.
-- Extra ordinaria del régimen general = doble + triple + extra pendiente de clasificación jurídica (categorías excluyentes; exceso legal es etiqueta adicional).
+- Extra ordinaria del régimen general (art. 66) = doble + triple + extra pendiente de clasificación jurídica (categorías excluyentes; exceso legal es etiqueta adicional). La extra por descanso/festivo trabajado es una categoría excluyente más, fuera de esa suma (decisión del propietario, 02/12/2026; por validar con el asesor laboral).
 - Ningún total negativo. Ningún minuto duplicado. El orden de recepción no altera resultado. Mismos datos y versiones producen mismo resultado.
 - Si falta una checada, no declarar como cero el tiempo desconocido. Mostrar pendientes explícitos.
 
@@ -350,7 +350,7 @@ Revisar los existentes y ampliar solo si es necesario: revisión diaria/semanal,
 - Jornadas prolongadas actuales (Q14, propietario, 26/11/2026): hoy el turno inicia a las 7:00 y el mismo trabajador puede seguir hasta las 22:00; la empresa pretende terminar esa práctica. Desde 2027, con 8 h ordinarias y 1 h de comida no computable, el máximo legal del día es 20:00 (art. 66: 4 h extra diarias). V2 registra todo el tiempo trabajado y alerta el exceso del art. 66; no lo recorta. El tramo 20:00–22:00 cae en periodo nocturno: confirmar con el asesor que, siendo extra, no cambia el tipo de jornada.
 - Cambio de horario a mitad de semana: aplicar asignación vigente y validar el total; no reemplazar histórico.
 - Horarios flexibles, redistribuciones acordadas, guardias, emergencias, menores y regímenes especiales: definir reglas y pruebas específicas si existen; no habilitar excepciones genéricas sin aprobación.
-- Descanso semanal/festivo trabajado: identificar concurrencias con tiempo extraordinario; criterio de clasificación validado por RH/jurídico.
+- Descanso semanal/festivo trabajado (decisión del propietario, 02/12/2026; por validar con el asesor laboral): todo el tiempo confirmado es extra de categoría aparte, sin consumir los límites del art. 66 (ver 5.2); la validación jurídica queda pendiente.
 - Tolerancia administrativa: patrón define valores y método de incidencia; confirmar si el reloj distingue inicio/fin de comida.
 - Confirmar qué constituye evidencia de trabajo efectivo fuera de horario y quién puede resolver pendientes.
 
@@ -388,7 +388,7 @@ Salvo indicación, jornada diurna regular, sin festivo, tiempo efectivo confirma
 | P26 | Turno 22:00–05:00 | 7 h nocturnas, sin duplicación por fecha |
 | P27 | Mixta con 3 h 29 min nocturnos / 3 h 30 min | Mixta / nocturna |
 | P28 | 7 días seguidos trabajados sin descanso acreditado | Alerta de descanso |
-| P29 | Trabajo domingo o festivo | Etiquetas correctas; no asumir extras automáticamente |
+| P29 | Trabajo domingo o festivo | Etiquetas correctas. Descanso semanal/obligatorio trabajado = extra de categoría aparte, sin consumir el art. 66; domingo común y día de empresa sin cambio (decisión del propietario, 02/12/2026; por validar con el asesor laboral) |
 | P30 | Falta de salida | Incidencia pendiente, sin hora ficticia definitiva |
 | P31 | Importar lote idéntico dos veces | Mismo total, sin duplicar trabajo |
 | P32 | Eventos llegan desordenados | Mismo resultado tras ordenar |
