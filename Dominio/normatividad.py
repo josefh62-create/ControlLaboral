@@ -164,6 +164,16 @@ SEMANA_INICIO_DIA = "semana_inicio_dia"  # 0 = lunes ... 6 = domingo (RE01)
 # Parametro patronal (no es un limite legal): la semilla general es de 60 min y cada empresa puede
 # sobrescribirla con una version propia; sin ninguna version no hay aviso preventivo.
 ANTICIPACION_PREVENTIVA_S = "anticipacion_preventiva_s"
+# AL11 (decision Q-K, 28/11/2026): umbral interno patronal de EXTRA SEMANAL, por empresa y vigencia; separado
+# de la anticipacion de AL03. No se siembra ningun valor: sin umbral configurado AL11 no se evalua.
+UMBRAL_EXTRA_SEMANAL_S = "umbral_extra_semanal_s"
+# Politica de la semana de transicion (P-34; 28/12/2026-03/01/2027, el tope semanal cambia dentro de la semana).
+# Mientras no haya criterio juridico aprobado: ACOTADA (decision Q-F, 28/11/2026: con el tope menor la extra es
+# posible, sobre el tope mayor es segura y la franja intermedia queda pendiente de clasificar) o
+# PENDIENTE_TOTAL (todo el tiempo confirmado de la semana queda pendiente). Otro valor = configuracion invalida.
+POLITICA_SEMANA_TRANSICION = "politica_semana_transicion"
+TRANSICION_PENDIENTE_TOTAL = 0
+TRANSICION_ACOTADA = 1
 TOL_ENTRADA_ANTICIPADA_S = "tol_entrada_anticipada_s"
 TOL_ENTRADA_TARDIA_S = "tol_entrada_tardia_s"
 TOL_SALIDA_ANTICIPADA_S = "tol_salida_anticipada_s"
@@ -286,13 +296,13 @@ SEMILLA_PATRONAL: tuple[VersionParametro, ...] = (
         "Decision del propietario 26/11/2026 (intervalo maximo, configurable por empresa)",
         ORIGEN_PATRONAL,
     ),
-    # Valor documentado de V1 (R006: descartaba checadas a <= 30 min); doc. 03 Q-D lo
-    # propone como valor inicial configurable. V2 solo marca, nunca descarta.
+    # Decision del propietario 28/11/2026 (Q-P): ventana de duplicados de 10 min en el mismo reloj (V1 descartaba
+    # a <= 30 min, R006, y V2 solo marca). Parametro patronal con vigencia; cada empresa puede sobrescribirlo.
     VersionParametro(
         VENTANA_DUPLICADOS_S,
-        _M(30),
+        _M(10),
         Vigencia(_D2026),
-        "V1 helpers.py:520-526 (30 min), doc. 03 R006 y Q-D; configurable",
+        "Decision del propietario 28/11/2026 (Q-P: 10 min; antes 30 min de V1 R006; configurable por empresa)",
         ORIGEN_PATRONAL,
     ),
     # Decision del propietario 28/11/2026 (Q-I): anticipacion preventiva general de 60 min antes del
@@ -302,6 +312,14 @@ SEMILLA_PATRONAL: tuple[VersionParametro, ...] = (
         _M(60),
         Vigencia(_D2026),
         "Decision del propietario 28/11/2026 (Q-I, anticipacion preventiva AL03; configurable por empresa)",
+        ORIGEN_PATRONAL,
+    ),
+    # Decision del propietario 28/11/2026 (Q-F): semana de transicion acotada mientras no haya criterio juridico.
+    VersionParametro(
+        POLITICA_SEMANA_TRANSICION,
+        TRANSICION_ACOTADA,
+        Vigencia(_D2026),
+        "Decision del propietario 28/11/2026 (Q-F, semana de transicion acotada; validar con el asesor laboral)",
         ORIGEN_PATRONAL,
     ),
     # RE01: dia de inicio de la semana laboral (0 = lunes); Q-A resuelta por el propietario.

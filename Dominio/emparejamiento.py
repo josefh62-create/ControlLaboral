@@ -6,6 +6,13 @@ y principio P-30: jamas se fabrica una hora de salida):
 
 - Se empareja sobre la secuencia ordenada por instante de TODOS los relojes del
   trabajador; cada extremo conserva su reloj y empresa de origen.
+- Una checada suelta en un dia es una OMISION del trabajador (decision del propietario 02/12/2026): nunca se
+  empareja con una checada de otro dia. Sin `sentido` declarado en ambas, una checada solo cierra una abierta
+  del MISMO dia logico (`dia_logico`; por omision, la fecha local; con horario nocturno, la madrugada pertenece
+  al turno del dia anterior); al cambiar el dia logico lo abierto queda `impar` y la nueva checada empieza de
+  cero. Con `sentido` declarado en ambas (entrada y luego salida) se conserva el emparejamiento entre dias,
+  acotado por `INTERVALO_MAX_S`. Consecuencia aceptada: sin horario nocturno, una checada despues de la
+  medianoche queda `impar` para revision y no se cuenta.
 - No se asume alternancia perfecta. Sin `sentido` declarado, el rol sale de la
   alternancia (la siguiente checada cierra lo abierto). Con `sentido`, este manda.
 - `impar`: checada sin contraparte (entrada sin salida o salida sin entrada).
@@ -103,11 +110,19 @@ def _par(entrada: Checada, salida: Checada) -> IntervaloEmparejado:
     return IntervaloEmparejado(Intervalo(entrada.instante_s, salida.instante_s), entrada, salida)
 
 
-def _emparejar_secuencia(usables, versiones):
+def _cruza_dias_declarado(abierta: Checada, c: Checada) -> bool:
+    """Solo un par entrada->salida con sentido declarado en ambas puede abarcar dos dias logicos."""
+    return abierta.sentido == ENTRADA and c.sentido == SALIDA
+
+
+def _emparejar_secuencia(usables, versiones, dia_de):
     """Recorre la secuencia ordenada; devuelve (intervalos normales, incidencias)."""
     abiertas: list[Checada] = []
     intervalos, incidencias = [], []
     for c in usables:
+        for olvidada in [a for a in abiertas if dia_de(a) != dia_de(c) and not _cruza_dias_declarado(a, c)]:
+            abiertas.remove(olvidada)  # otro dia logico: la checada suelta es una omision, no se empareja
+            incidencias.append(_incidencia(IMPAR, [olvidada], "entrada sin salida"))
         rol = c.sentido or (SALIDA if abiertas else ENTRADA)
         if rol == SALIDA:
             mismo_reloj = [a for a in abiertas if a.reloj == c.reloj]
@@ -219,15 +234,18 @@ def _traslados(intervalos, versiones):
     return traslados, excedidos
 
 
-def emparejar(marcadas, versiones) -> ResultadoEmparejamiento:
+def emparejar(marcadas, versiones, dia_logico=None) -> ResultadoEmparejamiento:
     """Intervalos e incidencias a partir de las checadas marcadas de un trabajador.
 
     `versiones`: politica patronal (maximos de intervalo y traslado, via `resolver_vigente`); si falta
     una version se propaga `FaltaParametro` para que el llamador marque provisional.
     El maximo de intervalo y el de traslado son politica patronal por empresa.
+    `dia_logico`: funcion `Checada -> date` con el dia logico (turno) de cada checada, como en `marcar_checadas`
+    (`dia_logico_de_checada(horarios)`); sin ella se usa la fecha local.
     """
+    dia_de = dia_logico or (lambda c: c.fecha_local)
     usables = ordenar_checadas(cm.checada for cm in marcadas if not (cm.marcas & _EXCLUIDAS))
-    intervalos, incidencias = _emparejar_secuencia(usables, versiones)
+    intervalos, incidencias = _emparejar_secuencia(usables, versiones, dia_de)
     intervalos.sort(key=_clave_intervalo)
     incidencias += _cercanas_sin_resolver(marcadas)
     incidencias += _traslapes(intervalos)

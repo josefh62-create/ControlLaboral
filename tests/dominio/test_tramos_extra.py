@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from Dominio import normatividad as n
 from Dominio.calendario import AL12
 from Dominio.criterios_extra import asignar_extra
-from Dominio.horarios import CONFIRMADO, HO03, PENDIENTE as ESTADO_PENDIENTE
+from Dominio.horarios import CONFIRMADO, AL15, PENDIENTE as ESTADO_PENDIENTE
 from Dominio.modelos import VersionParametro, Vigencia
 from Dominio.segmentacion import (
     BANDA_DIURNA,
@@ -527,7 +527,7 @@ def test_propiedad_la_extra_solo_cae_en_segmentos_de_exceso_salvo_remanente_con_
             continue
         asig = asignar_extra(entrada, BASE)[0]
         res = repartir_tramos(asig, BASE)
-        if HO03 not in asig.alertas:
+        if AL15 not in asig.alertas:
             for c in res.segmentos:
                 if c.categoria != CAT_ORDINARIO:
                     assert c.segmento.clase in (CLASE_EXCESO, CLASE_SIN_CLASIFICAR), semilla

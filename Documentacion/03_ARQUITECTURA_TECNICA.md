@@ -117,9 +117,11 @@ ControlLaboral/                         (raíz del repositorio; V2, independient
 │   ├── criterios_extra.py              criterio «semanal con acuerdo» (estrategia registrable por código)
 │   ├── tramos_extra.py                 doble/triple, límites art. 66/68, exceso legal, pendiente
 │   ├── tolerancias.py                  diferencia real vs administrativa (TO01–TO07)
-│   ├── alertas.py                      AL01–AL14 como funciones puras + clave de deduplicación
+│   ├── alertas.py                      AL01–AL15 como funciones puras + clave de deduplicación
 │   ├── alimentos.py                    derecho a alimentos por T.E. según reglas configuradas
 │   ├── invariantes.py                  invariantes de plan §5.4
+│   ├── huella.py                       serialización canónica y SHA-256 (`huella_entradas`, P43)
+│   ├── parametros_ayuda.py             texto de propósito y uso de cada clave de parámetro (fuente única del manual, E6)
 │   └── motor_jornada.py                `calcular_semana(EntradaSemana) -> ResultadoSemana` (composición)
 ├── Servicios/
 │   ├── servicio_importacion.py         archivo original + hash + lote + parser + checadas (insert-only)
@@ -224,7 +226,7 @@ Cada fila crea (cuando aplica) `Vistas/frm_<m>.ui`, `frm_<m>.py` (generado), `Vi
 | `actas` | `modelo_actas`, `frm_actas` | Un folio lógico por empleado-patrón-semana; versiones, PDF emitido congelado, firmas, ejemplar firmado digitalizado, estados | caps. 16, 18 | D09 |
 | `consulta_historica` | `modelo_consulta_historica`, `frm_consulta_historica` | Consulta y reportes de incidencias/actas con filtros combinables; fecha laboral vs fecha de operación; fotografía al cierre | cap. 18 | D10 |
 | `reportes` | `modelo_reportes`, `frm_reportes` | Reporte semanal de T.E. (xlsx/pdf), concentrado de incidencias, revisión diaria/semanal, colores con leyenda; reimpresión exacta | §7.4, §18.3 | R023–R026; D10 |
-| `alertas` | `modelo_alertas`, `frm_alertas` | Bandeja AL01–AL14 con deduplicación por trabajador+periodo+regla+versión, reconocimiento sin borrado | §4.4 | D03, D21 |
+| `alertas` | `modelo_alertas`, `frm_alertas` | Bandeja AL01–AL15 con deduplicación por trabajador+periodo+regla+versión, reconocimiento sin borrado | §4.4 | D03, D21 |
 | `usuarios` | `modelo_usuarios`, `frm_usuarios`, `frm_inicio_sesion`, `frm_bitacora` | Cuentas, roles por empresa y vigencia, permisos, inicio de sesión, consulta de bitácora | §6, §22.1, cap. 28 | R022; D13 |
 | `respaldo` | `modelo_respaldo`, `frm_respaldo` | Herramientas → Respaldar/Restaurar, destino elegido, respaldo automático, alerta de respaldo antiguo | §22.3, Q15 | D14 |
 | `configuracion` | `modelo_configuracion`, `frm_configuracion` | Tema claro/oscuro/sistema, ubicación de datos, preferencias locales (fuera de Git) | doc. maestro §7 | R027, R032; D18 |
@@ -268,24 +270,26 @@ Servicios transversales sin pantalla propia: `servicio_calculo_semana`, `servici
 
 `EntradaSemana` (todo explícito): empleado (id, fecha de nacimiento si aplica), patrón, semana laboral (inicio/fin con zona), checadas originales de **todos los relojes** de la semana con empresa/reloj de origen, complementos administrativos **aprobados** (marcados con su origen), aclaraciones pendientes, asignaciones de horario vigentes en cada día, versiones de norma/política/calendario aplicables por día, versión del motor y criterio. `ResultadoSemana`: segmentos, totales por categoría, pendientes, alertas, invariantes verificados, versiones usadas y `estado` (`calculado` | `provisional`).
 
+**Implementación (E1-T7, `Dominio/motor_jornada.py`).** `EntradaSemana(trabajador, empresa, semana, zona, checadas, horarios, calendarios, versiones, complementos, confirmaciones, autorizaciones, dias_trabajados_previos, fecha_nacimiento, criterio, instante_referencia, umbral_desfase_s, version_motor)`; `calcular_semana` nunca lanza por datos o parámetros faltantes, ambiguos o inválidos (devuelve `provisional` con AL12 por motivo); solo AL12 bloquea el cierre. El resultado trae `versiones_usadas` (vigentes en las fechas de la semana; las patronales solo de las empresas involucradas), `huella_entradas` (SHA-256 canónica, independiente del orden de las colecciones) y `huella_reglas`, cuyo prefijo forma la `version` de cada alerta (misma regla y versión → misma clave de deduplicación). El tiempo de la jornada que cae en otra semana laboral se conserva en `otras_semanas`. Parámetros nuevos: `politica_semana_transicion` (Q-F; sembrado «acotada») y `umbral_extra_semanal_s` (AL11, Q-K; sin valor sembrado).
+
 ### 8.2 Tubería (pasos del plan §5.1–5.3 como funciones)
 
 | # | Plan | Función (módulo de `Dominio/`) | Entrada → salida |
 |---|---|---|---|
 | 1 | §5.1-3 | `ordenar_checadas` (`checadas`) | checadas → tupla ordenada por **instante**, no por importación (P32) |
-| 2 | §5.1-2/3 | `marcar_checadas` (`checadas`) | → marcas `posible_duplicado` (ventana configurable; V1 fijaba 30 min y descartaba, R006), `futura`, `desfase`; **ninguna se elimina** |
-| 3 | §5.1-4 | `emparejar` (`emparejamiento`) | secuencia unificada multi-reloj → intervalos entrada/salida + incidencias `impar`/`ambigua`/`traslape`; sin hora ficticia (P30); hueco entre empresas el mismo día → intervalo etiquetado «traslado entre empresas» o `pendiente` si excede el máximo versionado |
+| 2 | §5.1-2/3 | `marcar_checadas` (`checadas`) | → marcas `posible_duplicado` (ventana configurable por empresa, valor inicial 10 min (Q-P, 28/11/2026); V1 fijaba 30 min y descartaba, R006), `futura`, `desfase`; **ninguna se elimina** |
+| 3 | §5.1-4 | `emparejar` (`emparejamiento`) | secuencia unificada multi-reloj → intervalos entrada/salida + incidencias `impar`/`ambigua`/`traslape`; sin hora ficticia (P30); una checada suelta en un día es omisión `impar` y no se empareja con otro día lógico salvo sentido declarado en ambas (`dia_logico`; decisión del propietario, 02/12/2026); hueco entre empresas el mismo día → intervalo etiquetado «traslado entre empresas» o `pendiente` si excede el máximo versionado |
 | 4 | §5.1-5 | `asignar_jornada_logica` (`calendario`) | intervalos → jornada lógica por día de inicio; separa segmentos por fecha real para vigencias y festivos (P26) |
 | 5 | §5.1-6 | `resolver_contexto` (`normatividad`, `horarios`, `tolerancias`) | fecha trabajada → horario, norma, política, calendario; si falta alguno → `provisional` + AL12 (NL04, P33) |
 | 6 | §5.2 | `construir_intervalos_efectivos` (`horarios`) | aplica descansos del horario (computable suma; no computable resta, «descanso según horario, sin checada», Q03); incorpora complementos aprobados; lo no confirmado queda **pendiente** |
 | 7 | §5.2 | `segmentar` (`segmentacion`) | fronteras: inicio/fin de horario, descansos, medianoche, fin de semana, cambio de vigencia, agotamiento de topes; cada segmento conserva inicio, fin, duración, categoría base, etiquetas, regla y empresa/reloj de origen |
-| 8 | §5.2 | `clasificar_base` (`regimenes`, `calendario`) | `dentro_de_horario` / `exceso_diario`; diurna/nocturna/mixta; etiquetas domingo, festivo, descanso trabajado (no se asumen extras, P29) |
+| 8 | §5.2 | `clasificar_base` (`regimenes`, `calendario`) | `dentro_de_horario` / `exceso_diario`; diurna/nocturna/mixta; etiquetas domingo, festivo, descanso trabajado (la etiqueta no decide la extra; desde T10 `criterios_extra` toma el descanso semanal/obligatorio trabajado como extra de categoría aparte, P29) |
 | 9 | §5.2-1 | `extra_semanal` (`criterios_extra`) | `max(0, confirmado − tope_semanal_vigente)` (criterio «semanal con acuerdo») |
-| 10 | §5.2-2 | `asignar_extra` (`criterios_extra`) | asigna la extra a los **excesos diarios más recientes** (consumo en orden cronológico inverso, división exacta de segmentos); si sobra, al final de los minutos programados + alerta HO03; nunca se pierde tiempo |
-| 11 | §5.3 | `repartir_tramos` (`tramos_extra`) | cronológico: doble hasta el tope art. 66, resto triple; evalúa por separado 4 h/día, 4 días/semana y 12 h/día; exceso legal como etiqueta; minutos fuera de la distribución art. 66 → `extra_pendiente_clasificacion` (*propuesta*: el plan §5.3 pide «revisión jurídica» pero no fija la categoría; validar con asesor) |
-| 12 | §4.3, §4.4 | `evaluar_tolerancias`, `evaluar_alertas` | diferencia real y administrativa por separado (TO05); AL01–AL14 con clave de deduplicación |
+| 10 | §5.2-2 | `asignar_extra` (`criterios_extra`) | asigna la extra a los **excesos diarios más recientes** (consumo en orden cronológico inverso, división exacta de segmentos); si sobra, el remanente se reparte turno por turno hacia atrás sin pasar el tope diario del art. 66 (Q-O; por validar con el asesor) + alerta AL15; nunca se pierde tiempo |
+| 11 | §5.3 | `repartir_tramos` (`tramos_extra`) | cronológico: doble hasta el tope art. 66, resto triple; evalúa por separado 4 h/día, 4 días/semana y 12 h/día; exceso legal como etiqueta; el descanso semanal/obligatorio trabajado (separado antes por `asignar_extra`) → `extra_descanso_festivo`, sin consumir 4 h/día ni 4 días/semana, sin doble/triple, fuera del tope art. 66 y de AL03–AL06 (decisión del propietario, 02/12/2026; por validar con el asesor laboral); `DiaExtra`/`ResultadoExtra`/`ResultadoSemana` exponen además las vistas independientes `festivo_trabajado_s`, `descanso_semanal_trabajado_s` y `festivo_en_descanso_s` (por etiqueta; no se suman otra vez; invariante en `invariantes.py`); minutos fuera de la distribución art. 66 → `extra_pendiente_clasificacion` (*propuesta*: el plan §5.3 pide «revisión jurídica» pero no fija la categoría; validar con asesor) |
+| 12 | §4.3, §4.4 | `evaluar_tolerancias`, `evaluar_alertas` | diferencia real y administrativa por separado (TO05); AL01–AL15 con clave de deduplicación |
 | 13 | §4.5, §17.1 | `derivar_alimentos` (`alimentos`) | solo con T.E. y regla configurada |
-| 14 | §5.4 | `verificar_invariantes` (`invariantes`) | presencia = efectivo + descansos/no laborado + pendiente; efectivo = ordinario + extra + especial; sin totales negativos ni minutos duplicados; falla ⇒ error de programación visible, no resultado silencioso |
+| 14 | §5.4 | `verificar_invariantes` (`invariantes`) | presencia = efectivo + descansos/no laborado + pendiente; efectivo = ordinario + extra art. 66 + extra por descanso/festivo trabajado + especial; sin totales negativos ni minutos duplicados; falla ⇒ error de programación visible, no resultado silencioso |
 
 Pasos 1–2 de §5.1 («importar con idempotencia») **no** son motor: son `ServicioImportacion` (IO, hash, lotes). El motor recibe checadas ya persistidas.
 
@@ -426,7 +430,7 @@ tests/
 
 | Nivel | Qué prueba | Casos del plan |
 |---|---|---|
-| Dominio (tabla) | Matriz P01–P50 (2026–2030, tramos doble/triple en 9/10/11/12 h, tolerancias, descansos, nocturna/mixta, duplicados, orden, sin horario, cruce de año, recálculo, histórico) y los ejemplos del §5.2 (06:50/12:00/13:00/16:25; 5×8+6 con compensación; horario 48 h → HO03) | P01–P50; C02–C03, C08 |
+| Dominio (tabla) | Matriz P01–P50 (2026–2030, tramos doble/triple en 9/10/11/12 h, tolerancias, descansos, nocturna/mixta, duplicados, orden, sin horario, cruce de año, recálculo, histórico) y los ejemplos del §5.2 (06:50/12:00/13:00/16:25; 5×8+6 con compensación; horario 48 h → AL15) | P01–P50; C02–C03, C08 |
 | Dominio (propiedades) | Invariantes §5.4 con semillas fijas (`random.Random(seed)`; `hypothesis` no está instalado): permutar el orden de entrada no cambia el resultado (P32); duplicar lote no cambia totales (P31); sin minutos duplicados; sin totales negativos | P31, P32, P44 |
 | Dominio (multi-empresa) | Dos relojes, entrada en una empresa y salida en otra, traslado ≤/> máximo, traslape, autorización por empresa del segmento | P45; plan §5.1-4 |
 | Servicios/repositorios | SQL, parámetros, transacciones; `ServicioCalculoSemana` con repositorio SQLite **y** en memoria (mismo resultado, S15); idempotencia de importación; Excel sintéticos por formato con conteo leídas/rechazadas | S02, S06, S15; A07–A09 |
@@ -456,7 +460,7 @@ tests/
 | **E3** Importación y checadas | De archivo del reloj a checadas inmutables | `servicio_importacion`, parsers (formato Genérico + los que use cada empresa), `checadas` (visor), triggers IO, hash y lotes | Reimportar no duplica (P31); informe de rechazos; original intacto (S05) |
 | **E4** Revisión semanal *(primera rebanada operativa)* | Importar → calcular → revisar | `servicio_calculo_semana`, resultados versionados, `revision` diaria/semanal con colores §7.3, alertas básicas, usuarios y bitácora **mínimos**, **respaldo/restauración manual** | Una semana sintética 2027 calculada y reproducible; respaldo restaurable; ningún dato real sin respaldo |
 | **E5** Aclaraciones y firmas | Flujo auxiliar → autorizador → RH | `incidencias` (aclaraciones), `autorizaciones`, reporte semanal xlsx/pdf con 4 firmas y colores, roles completos por empresa | Aclaración no altera la checada; autor ≠ aprobador; reporte reimprimible |
-| **E6** Distribución | Instalable y actualizable | Respaldo automático, `empaquetar.ps1`, instalación limpia y actualización conservando BD, manual breve | Paquete probado; BD intacta tras actualizar |
+| **E6** Distribución | Instalable y actualizable | Respaldo automático, `empaquetar.ps1`, instalación limpia y actualización conservando BD, manual breve. **El manual explica el propósito de cada parámetro de configuración y de cada alerta, y cuándo usarlo o qué hacer al recibirla** (requisito del propietario, 28/11/2026). Fuente única: cada alerta del catálogo y cada clave de parámetro llevan en el código su texto de propósito y uso, con prueba que impide agregar una sin descripción; el manual y la ayuda en pantalla se generan o verifican contra ese catálogo para que no se desincronicen | Paquete probado; BD intacta tras actualizar |
 | **E7** Actas e histórico | Caps. 16–18 | `actas` (folio único, versiones, PDF congelado, firmas), `consulta_historica`, contingencias (cap. 17), alimentos por T.E., exportación a autoridad **solo** si STPS publica formato | Casos B/C/D del plan |
 | **E8+** Diferidos | Supabase, portal, móvil | `publicacion`, web, móvil | Requieren autorización expresa (AGENTS.md) |
 
@@ -503,7 +507,7 @@ tests/
 - **Q-A.** ¿La «semana de pago» (acta, §18.1) coincide con la «semana de acumulación legal» (RE01)? Si difieren, ¿quién define el calendario de pago?
 - **Q-B.** El plan (cap. 16) habla de «jefe de personal» que firma el acta; los usuarios definidos en §6 son auxiliar, autorizador y RH. ¿«Jefe de personal» = RH?
 - **Q-C.** ¿Qué formato exportan los relojes de CATAB y BATAB? (R3).
-- **Q-D.** Ventana de duplicados: ¿se conserva el valor de 30 min de V1 como valor inicial configurable?
+- **Q-D.** Ventana de duplicados: ¿se conserva el valor de 30 min de V1 como valor inicial configurable? *Resuelta (Q-P, 28/11/2026): 10 min, configurable por empresa y vigencia.*
 - **Q-E.** ¿Se cifra el respaldo que sale del equipo? Requeriría una biblioteca no instalada hoy (la biblioteca estándar no ofrece cifrado simétrico); se recomienda en plan §22.3.
 - **Q-F.** «Mismo día» del traslado entre empresas: ¿se interpreta por jornada lógica cuando el turno cruza medianoche? (plan §5.1-4 no lo precisa).
 - **Q-G.** Categoría de los minutos extra fuera de la distribución del art. 66 (paso 11): `extra_pendiente_clasificacion` es propuesta; validar con el asesor laboral.

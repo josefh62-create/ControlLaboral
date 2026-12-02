@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Alertas del motor (plan 4.4, doc. 03 8.2 paso 12): catalogo unico AL01-AL14, tipo comun y
+"""Alertas del motor (plan 4.4, doc. 03 8.2 paso 12): catalogo unico AL01-AL15, tipo comun y
 clave de deduplicacion (P-48, parte pura).
 
 - El catalogo es la unica fuente de codigo, nombre, nivel (texto literal del plan), severidades
@@ -50,14 +50,81 @@ class DefinicionAlerta:
     severidades: tuple[str, ...]  # severidades que una instancia puede llevar
     bloquea_cierre: bool = False  # solo lo no resuelto bloquea el calculo DEFINITIVO (NL04, RE02)
     nota: str = ""
+    proposito: str = ""  # texto de ayuda: para que sirve (fuente unica del manual; ver test_ayuda_catalogo)
+    uso: str = ""  # texto de ayuda: cuando usarla o que hacer al recibirla
+
+
+_TEXTOS_AL = {
+    "AL01": (
+        "Avisar que el tiempo ordinario de la semana está cerca del tope semanal.",
+        "Es preventiva: revise si el trabajador llegará a tiempo extra y ajuste su programación. La anticipación es la anticipación preventiva configurada por empresa.",
+    ),
+    "AL02": (
+        "Registrar que hubo tiempo extraordinario en la semana.",
+        "Revise que la extra esté autorizada por quien designa la empresa; la autorización es solo una etiqueta y nunca quita tiempo trabajado.",
+    ),
+    "AL03": (
+        "Avisar que la extra de la semana se acerca al tope semanal del art. 66.",
+        "Es preventiva: planee los siguientes turnos, porque lo que pase del tope semanal pasa al tramo triple.",
+    ),
+    "AL04": (
+        "Indicar que la extra de la semana alcanzó o superó el tope semanal del art. 66.",
+        "Alcanzado y superado se muestran por separado; lo que excede pasa al tramo triple y el tiempo se conserva íntegro.",
+    ),
+    "AL05": (
+        "Señalar que la distribución de la extra supera 4 horas por día o 4 días por semana (art. 66).",
+        "Pida revisión jurídica de la clasificación: ese tiempo queda pendiente de clasificación y no se oculta ni se declara legal automáticamente.",
+    ),
+    "AL06": (
+        "Avisar que el tramo adicional del art. 68 (4 horas semanales) está por alcanzarse o ya se superó.",
+        "Preventiva al alcanzarlo y crítica al superarlo; el tiempo se conserva con la etiqueta de exceso legal. Corrija la programación.",
+    ),
+    "AL07": (
+        "Avisar que el tiempo total del día llega a 12 horas o las supera (art. 68).",
+        "Preventiva al alcanzar las 12 horas y crítica al superarlas; el excedente se conserva con la etiqueta de exceso legal. Revise la jornada de ese día.",
+    ),
+    "AL08": (
+        "Señalar que el trabajador acumula días seguidos sin un descanso semanal acreditado (art. 69).",
+        "Se repite en cada múltiplo de 7 días seguidos (7.º, 14.º, 21.º…). Revise las checadas y el rol de descansos; un día con solo tiempo pendiente no acredita descanso.",
+    ),
+    "AL09": (
+        "Avisar que un horario futuro ya capturado será incompatible con el tope de la reforma.",
+        "Es preventiva: corrija o acuerde la distribución antes de que entre en vigor; el sistema no impone una distribución.",
+    ),
+    "AL10": (
+        "Señalar una checada incompleta, duplicada o inconsistente.",
+        "Revise las checadas del día y resuélvalo con una aclaración (el original nunca se borra). Mientras tanto el tiempo dudoso no se cuenta, pero queda visible.",
+    ),
+    "AL11": (
+        "Avisar que la extra semanal rebasó el umbral interno que la empresa configuró.",
+        "Es una advertencia administrativa: el umbral lo fija cada empresa (más restrictivo que la ley) y no sustituye los límites legales. Sin umbral configurado no se evalúa.",
+    ),
+    "AL12": (
+        "Indicar que falta o es ambiguo un horario, norma, calendario o parámetro, o que la transición no está resuelta.",
+        "Bloquea el cierre de la semana: capture el dato que indica el motivo (horario, calendario del año, parámetro) y recalcule; los datos originales se conservan.",
+    ),
+    "AL13": (
+        "Señalar una prohibición para menores de 18 años (domingo, descanso obligatorio, después de las 22:00 o tiempo extra; arts. 175 a 178).",
+        "Es crítica: corrija el horario o confirme la fecha de nacimiento del trabajador. No bloquea el cierre, pero debe atenderse de inmediato.",
+    ),
+    "AL14": (
+        "Señalar que el tipo de jornada del horario no coincide con la clasificación del art. 60 según sus horas programadas.",
+        "Revise el tipo de jornada capturado en el horario; el declarado rige (art. 61) y el cálculo no cambia. No bloquea el cierre.",
+    ),
+    "AL15": (
+        "Señalar que el horario vigente rebasa el tope legal de la semana y que el remanente de extra se asignó a los últimos minutos programados.",
+        "RH debe corregir el horario o documentar la revisión jurídica; el tiempo nunca se pierde. A diferencia de AL09, el horario ya está vigente. No bloquea el cierre.",
+    ),
+}
 
 
 def _d(codigo, nombre, nivel, severidades, bloquea_cierre=False, nota=""):
-    return DefinicionAlerta(codigo, nombre, nivel, tuple(severidades), bloquea_cierre, nota)
+    proposito, uso = _TEXTOS_AL[codigo]  # sin texto de ayuda no hay alerta (requisito del propietario, 28/11/2026)
+    return DefinicionAlerta(codigo, nombre, nivel, tuple(severidades), bloquea_cierre, nota, proposito, uso)
 
 
 _DEFINICIONES = (
-    _d("AL01", "Próximo a límite ordinario diario/semanal", "Preventivo", ("preventivo",)),
+    _d("AL01", "Próximo a límite ordinario semanal", "Preventivo", ("preventivo",)),
     _d("AL02", "Tiempo extraordinario detectado", "Informativo/revisión", ("informativo", "revision")),
     _d("AL03", "Próximo a tope art. 66 semanal", "Preventivo", ("preventivo",)),
     _d("AL04", "Tope art. 66 alcanzado / superado", "Advertencia diferenciada", ("advertencia",)),
@@ -77,16 +144,15 @@ _DEFINICIONES = (
     _d("AL13", "Prohibición para menores de 18", "Crítico", ("critico",)),
     _d("AL14", "Tipo de jornada declarado no coincide con el art. 60", "Configuración", ("configuracion",),
        nota="no bloquea (decisión del propietario, 27/11/2026)"),
-    # Fuera de AL01-AL14: alerta del plan 5.2 que ya producen T3/T5 y que el plan no clasifica.
-    _d("HO03", "Horario incompatible con el tope legal", "Sin nivel en el plan (5.2)", ("revision",),
-       nota="plan 5.2: remanente asignado a los ultimos minutos programados; RH debe corregir el horario"),
+    _d("AL15", "Horario vigente incompatible con el tope legal", "Configuración", ("configuracion",),
+       nota="antes HO03 (decisión del propietario, 28/11/2026): remanente asignado a los últimos minutos "
+            "programados (plan 5.2); no bloquea"),
 )
 
 CATALOGO: dict[str, DefinicionAlerta] = {d.codigo: d for d in _DEFINICIONES}
 ALERTAS = tuple(c for c in CATALOGO if c.startswith("AL"))
 
-AL01, AL02, AL03, AL04, AL05, AL06, AL07, AL08, AL09, AL10, AL11, AL12, AL13, AL14 = ALERTAS
-HO03 = "HO03"
+AL01, AL02, AL03, AL04, AL05, AL06, AL07, AL08, AL09, AL10, AL11, AL12, AL13, AL14, AL15 = ALERTAS
 
 
 def definicion(codigo: str) -> DefinicionAlerta:
@@ -221,6 +287,11 @@ def alertas_de_segmentacion(resultado, ctx: ContextoAlerta) -> tuple[Alerta, ...
     return tuple(por_dia + _de_codigos_y_motivos(resultado.alertas, resultado.motivos, ctx, cubiertas))
 
 
+def alertas_de_motivos(motivos, ctx: ContextoAlerta) -> tuple[Alerta, ...]:
+    """AL12 por cada motivo distinto (dato faltante, ambiguo o invalido) para saber que dato falta."""
+    return tuple(_alerta(ctx, AL12, sujeto=m) for m in sorted(set(motivos)))
+
+
 def alertas_de_infracciones(infracciones, ctx: ContextoAlerta, dia_logico: date) -> tuple[Alerta, ...]:
     """AL13 (T1): una alerta critica por prohibicion violada; el sujeto es el codigo de la infraccion."""
     return tuple(
@@ -258,30 +329,28 @@ def _no_negativo(valor, nombre):
     return valor
 
 
-def evaluar_proximidad_limite_ordinario(
-    acumulado_s, tope_s, anticipacion_s, ctx: ContextoAlerta, *, ambito: str, dia_logico: date | None = None
-) -> Alerta | None:
-    """AL01 (preventiva): `acumulado` en [tope - anticipacion, tope]. Por encima ya es extra (AL02).
+def evaluar_proximidad_limite_ordinario(acumulado_s, tope_s, anticipacion_s, ctx: ContextoAlerta) -> Alerta | None:
+    """AL01 (preventiva, solo semanal; decision del propietario 28/11/2026): `acumulado` de la semana en
+    [tope - anticipacion, tope]. Por encima ya es extra (AL02).
 
-    Sin tope o sin anticipacion configurados no hay aviso (como el preventivo de T5). `ambito` es
-    "diario" o "semanal": quien llama decide cual tope entrega.
+    Sin tope o sin anticipacion configurados no hay aviso. No hay aviso diario: el limite diario no genera AL01.
     """
-    if ambito not in ("diario", "semanal"):
-        raise ValueError(f"ambito desconocido: {ambito!r}")
     _no_negativo(acumulado_s, "acumulado_s")
     if tope_s is None or anticipacion_s is None:
         return None
     if tope_s - anticipacion_s <= acumulado_s <= tope_s:
-        return _alerta(ctx, AL01, dia_logico=dia_logico, sujeto=ambito)
+        return _alerta(ctx, AL01, sujeto="semanal")
     return None
 
 
 def evaluar_descanso_semanal(dias_trabajados, versiones, ctx: ContextoAlerta, *, dias_pendientes=()) -> tuple[Alerta, ...]:
-    """AL08 / P-28: racha de dias seguidos sin descanso acreditado que supera el maximo del art. 69.
+    """AL08 / P-28 y Q-M: racha de dias seguidos sin descanso acreditado que alcanza un multiplo de (maximo del art. 69 + 1).
 
-    Un dia con tiempo solo pendiente NO acredita descanso (cuenta en la racha). Una alerta por racha, en el
-    dia que la completa (maximo + 1): crece la racha y la clave no cambia. Cruza semanas, por lo que la
-    identidad no lleva periodo. El maximo sale de la norma versionada; sin el, AL12 (sin inventar uno).
+    Con el maximo de 6 dias, la alerta sale en el 7.o, 14.o, 21.o... dia consecutivo (decision del propietario,
+    28/11/2026), una por multiplo y con clave distinta (el `sujeto` lleva el numero de dias). Un dia con tiempo
+    solo pendiente NO acredita descanso (cuenta en la racha). Si la racha crece sin llegar al siguiente
+    multiplo, la alerta ya emitida conserva su clave. Cruza semanas, por lo que la identidad no lleva periodo.
+    El maximo sale de la norma versionada; sin el, AL12 (sin inventar uno).
     """
     alertas, motivos, racha, previo = [], set(), 0, None
     for dia in sorted(set(dias_trabajados) | set(dias_pendientes)):
@@ -292,7 +361,7 @@ def evaluar_descanso_semanal(dias_trabajados, versiones, ctx: ContextoAlerta, *,
         except _ERRORES_DE_CONFIGURACION as error:
             motivos.add(_motivo_de(error))
             continue
-        if racha == limite + 1:
+        if racha % (limite + 1) == 0:
             alertas.append(_alerta(ctx, AL08, dia_logico=dia, sujeto=f"{racha}_dias_seguidos", periodo=None))
     alertas += [_alerta(ctx, AL12, sujeto=m) for m in sorted(motivos)]
     return tuple(alertas)

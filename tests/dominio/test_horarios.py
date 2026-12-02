@@ -9,7 +9,7 @@ from Dominio import normatividad as n
 from Dominio.calendario import AL12, CalendarioAnual
 from Dominio.horarios import (
     AL09,
-    HO03,
+    AL15,
     DescansoHorario,
     DiaHorario,
     Horario,
@@ -153,7 +153,7 @@ def test_fin_de_jornada_previa_solo_para_turnos_que_cruzan_medianoche():
     assert fin_de_jornada_previa([cinco_por_ocho_mas_seis()], CDMX)(date(2027, 1, 4)) is None
 
 
-# --- HO03 / HO07 / P-41: compatibilidad ----------------------------------------------------------
+# --- AL15 / HO07 / P-41: compatibilidad ----------------------------------------------------------
 
 def horario_48h(vigencia=D2027, **kw):
     return horario({d: dia(bloque(7, 15)) for d in range(6)}, vigencia, **kw)  # 6 x 8 = 48 h
@@ -163,7 +163,7 @@ def test_p41_horario_de_48_h_en_2027_advierte_incompatibilidad_con_ho03():
     c = evaluar_compatibilidad(horario_48h(), VERS, date(2027, 3, 1))
     assert c.semanal_s == 48 * H and c.tope_semanal_s == 46 * H
     assert c.compatible is False
-    assert "semanal_excede_tope" in c.advertencias and HO03 in c.alertas
+    assert "semanal_excede_tope" in c.advertencias and AL15 in c.alertas
 
 
 def test_p41_el_mismo_horario_en_2026_es_compatible():
@@ -174,7 +174,7 @@ def test_p41_el_mismo_horario_en_2026_es_compatible():
 def test_ho07_horario_de_siguiente_anio_incompatible_emite_al09_no_ho03():
     c = evaluar_compatibilidad(horario_48h(), VERS, date(2027, 3, 1), fecha_referencia=date(2026, 11, 26))
     assert c.compatible is False
-    assert AL09 in c.alertas and HO03 not in c.alertas
+    assert AL09 in c.alertas and AL15 not in c.alertas
 
 
 def test_ho03_el_horario_de_46_h_en_2027_es_compatible_y_en_2030_no():
@@ -302,3 +302,40 @@ def test_i2_fin_de_jornada_previa_ignora_horarios_ambiguos():
     a = horario({0: dia(bloque(22, 29))}, codigo="A")
     b = horario({0: dia(bloque(22, 28))}, codigo="B")
     assert fin_de_jornada_previa([a, b])(date(2027, 1, 4)) is None
+
+
+# --- Dia logico de una checada (turnos que cruzan la medianoche) ---------------------------------------------
+
+def _horario_nocturno():
+    dia = DiaHorario((Intervalo(19 * 3600, 31 * 3600),))
+    return Horario("N", Vigencia(date(2026, 1, 1)), "nocturna", "America/Mexico_City", {d: dia for d in range(4)},
+                   frozenset({4, 5, 6}), "AEI")
+
+
+def _checada_en(dia, h, m=0):
+    from datetime import datetime
+
+    from Dominio.checadas import Checada
+
+    return Checada(f"c-{dia}-{h}-{m}", datetime(2027, 1, dia, h, m, tzinfo=ZoneInfo("America/Mexico_City")), "R", "AEI")
+
+
+def test_dia_logico_de_checada_asigna_la_madrugada_y_la_salida_tardia_al_turno_que_empezo_el_dia_anterior():
+    from Dominio.horarios import dia_logico_de_checada
+
+    f = dia_logico_de_checada([_horario_nocturno()])
+    lunes, martes = date(2027, 1, 4), date(2027, 1, 5)
+    assert f(_checada_en(4, 19)) == lunes and f(_checada_en(5, 1)) == lunes
+    assert f(_checada_en(5, 7, 5)) == lunes  # salida despues de la hora programada: sigue siendo el turno del lunes
+    assert f(_checada_en(5, 12, 59)) == lunes  # antes de la mitad entre el fin del turno y el inicio del siguiente
+    assert f(_checada_en(5, 13, 30)) == martes and f(_checada_en(5, 19)) == martes
+
+
+def test_dia_logico_de_checada_sin_turno_que_cruce_la_medianoche_es_la_fecha_local():
+    from Dominio.horarios import dia_logico_de_checada
+
+    diurno = Horario("D", Vigencia(date(2026, 1, 1)), "diurna", "America/Mexico_City",
+                     {d: DiaHorario((Intervalo(7 * 3600, 19 * 3600),)) for d in range(5)}, frozenset(), "AEI")
+    f = dia_logico_de_checada([diurno])
+    assert f(_checada_en(5, 1)) == date(2027, 1, 5) and f(_checada_en(5, 7)) == date(2027, 1, 5)
+    assert dia_logico_de_checada([])(_checada_en(5, 1)) == date(2027, 1, 5)

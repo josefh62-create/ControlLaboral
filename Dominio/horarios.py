@@ -9,12 +9,12 @@ Modelo:
 - Descanso computable (art. 63, art. 64: el trabajador no puede salir) suma; no computable resta.
 
 Principios: HO02 minutos ordinarios = intervalos - descansos no computables; HO03 un horario
-incompatible se ADVIERTE, nunca se aprueba en silencio ni se recorta; HO06 sin horario el
+incompatible se ADVIERTE (alerta AL15), nunca se aprueba en silencio ni se recorta; HO06 sin horario el
 resultado es provisional (AL12) y NO se inventan 8 h ni 48 h (P-33).
 """
 
 from dataclasses import dataclass, replace
-from datetime import date, tzinfo
+from datetime import date, timedelta, tzinfo
 from types import MappingProxyType
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -35,7 +35,7 @@ from Dominio.regimenes import REGIMENES, Regimen, clasificar_jornada, obtener_re
 from Dominio.tiempo import Intervalo, instante_local
 from Dominio.tolerancias import Tolerancias, ToleranciaInvalida, resolver_tolerancias
 
-HO03 = "HO03"  # alerta «horario incompatible con el tope legal» (plan 5.2)
+AL15 = "AL15"  # horario vigente incompatible con el tope legal (antes HO03; Q-N, Configuracion; no bloquea)
 AL09 = "AL09"  # horario futuro incompatible con la reforma (HO07)
 AL14 = "AL14"  # tipo de jornada declarado no coincide con el art. 60 (Configuracion; no bloquea)
 
@@ -175,8 +175,42 @@ def fin_de_jornada_previa(horarios, zona: tzinfo | None = None):
     return fin
 
 
+def _inicio_de_jornada(horarios, fecha: date) -> int | None:
+    """Instante (epoch) en que empieza el primer turno programado de `fecha`, o None."""
+    try:
+        horario = resolver_horario(horarios, fecha)
+    except HorarioAmbiguo:
+        return None
+    dia = horario.dias.get(fecha.weekday()) if horario else None
+    if dia is None:
+        return None
+    return instante_local(fecha, min(i.inicio for i in dia.intervalos), ZoneInfo(horario.zona))
+
+
+def dia_logico_de_checada(horarios):
+    """Funcion `Checada -> date` con el dia logico (turno) de una checada para la paridad de duplicados.
+
+    Una checada de la madrugada pertenece al turno del dia anterior si ese turno cruza la medianoche y la checada
+    cae antes de la mitad entre su fin programado y el inicio del turno del propio dia (la salida con retraso sigue
+    siendo del turno anterior); en cualquier otro caso es su fecha local. Solo agrupa: nada se descarta.
+    """
+    fin_previa = fin_de_jornada_previa(horarios)
+
+    def dia(checada) -> date:
+        fecha = checada.fecha_local
+        previo = fecha - timedelta(days=1)
+        fin = fin_previa(previo)
+        if fin is None:
+            return fecha
+        inicio_hoy = _inicio_de_jornada(horarios, fecha)
+        corte = fin if inicio_hoy is None else fin + max(0, inicio_hoy - fin) // 2
+        return previo if checada.instante_s <= corte else fecha
+
+    return dia
+
+
 # ---------------------------------------------------------------------------
-# HO03 / HO07: compatibilidad con los topes aplicables
+# HO03 (alerta AL15) / HO07: compatibilidad con los topes aplicables
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -208,7 +242,7 @@ def evaluar_compatibilidad(horario: Horario, versiones, fecha: date, *, fecha_re
     """HO03: compara el horario con el tope semanal y el diario del regimen vigentes en `fecha`.
 
     Nunca recorta ni normaliza: advierte. Si `fecha_referencia` es de un anio anterior a `fecha`
-    es una revision de horario futuro (HO07) y la alerta es AL09; en otro caso, HO03. Falta de
+    es una revision de horario futuro (HO07) y la alerta es AL09; en otro caso, AL15. Falta de
     norma vigente -> provisional con AL12.
     """
     faltantes: list[str] = []
@@ -234,7 +268,7 @@ def evaluar_compatibilidad(horario: Horario, versiones, fecha: date, *, fecha_re
     alertas = []
     if advertencias:
         futuro = fecha_referencia is not None and fecha.year > fecha_referencia.year
-        alertas.append(AL09 if futuro else HO03)
+        alertas.append(AL09 if futuro else AL15)
     if faltantes:
         alertas.append(AL12)
     return Compatibilidad(

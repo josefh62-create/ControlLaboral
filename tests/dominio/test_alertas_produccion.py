@@ -122,7 +122,7 @@ def test_dos_calculos_de_la_misma_semana_consolidan_a_las_mismas_alertas():
     assert consolidar(una + otra) == consolidar(una)
 
 
-# --- AL12 (T3-T5), AL14 (T4), HO03 y AL09 (T3) ----------------------------------------------------------
+# --- AL12 (T3-T5), AL14 (T4), AL15 y AL09 (T3) ----------------------------------------------------------
 
 def test_al12_un_aviso_por_cada_motivo_de_dato_faltante():
     sin_franja = tuple(v for v in BASE if v.clave != n.NOCTURNO_INICIO_S)
@@ -149,10 +149,10 @@ def _horario_48h():
     return Horario("H1", Vigencia(date(2026, 1, 1)), "diurna", "America/Mexico_City", dias, empresa="AEI")
 
 
-def test_ho03_y_al09_vienen_de_la_compatibilidad_del_horario():
-    ho03 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1))
+def test_al15_y_al09_vienen_de_la_compatibilidad_del_horario():
+    al15 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1))
     al09 = evaluar_compatibilidad(_horario_48h(), BASE, date(2027, 3, 1), fecha_referencia=date(2026, 11, 26))
-    assert por_codigo(alertas_de_codigos(ho03.alertas, CTX)) == {("HO03", "revision", "")}
+    assert por_codigo(alertas_de_codigos(al15.alertas, CTX)) == {("AL15", "configuracion", "")}
     assert por_codigo(alertas_de_codigos(al09.alertas, CTX)) == {("AL09", "preventivo", "")}
 
 
@@ -207,27 +207,24 @@ def test_al10_sin_incidencias_ni_marcas_no_alerta():
 
 # --- AL01: proximidad al limite ordinario (parte pura) ----------------------------------------------------
 
-def test_al01_con_anticipacion_de_60_min_avisa_desde_7_h_hasta_el_tope_de_8_h():
+def test_al01_con_anticipacion_de_60_min_avisa_desde_45_h_hasta_el_tope_semanal_de_46_h():
     def evaluar(acumulado):
-        return evaluar_proximidad_limite_ordinario(acumulado, 8 * H, 60 * M, CTX, ambito="diario",
-                                                   dia_logico=LUN_2027)
+        return evaluar_proximidad_limite_ordinario(acumulado, 46 * H, 60 * M, CTX)
 
-    assert evaluar(7 * H - 1) is None
-    assert evaluar(7 * H).codigo == "AL01" and evaluar(7 * H).severidad == "preventivo"
-    assert evaluar(8 * H).sujeto == "diario"
-    assert evaluar(8 * H + 1) is None  # ya es extra: lo avisa AL02, no AL01
+    assert evaluar(45 * H - 1) is None
+    assert evaluar(45 * H).codigo == "AL01" and evaluar(45 * H).severidad == "preventivo"
+    assert evaluar(46 * H).sujeto == "semanal" and evaluar(46 * H).dia_logico is None
+    assert evaluar(46 * H + 1) is None  # ya es extra: lo avisa AL02, no AL01
 
 
 def test_al01_sin_anticipacion_o_sin_tope_configurados_no_alerta():
-    assert evaluar_proximidad_limite_ordinario(8 * H, 8 * H, None, CTX, ambito="semanal") is None
-    assert evaluar_proximidad_limite_ordinario(8 * H, None, 60 * M, CTX, ambito="semanal") is None
+    assert evaluar_proximidad_limite_ordinario(46 * H, 46 * H, None, CTX) is None
+    assert evaluar_proximidad_limite_ordinario(46 * H, None, 60 * M, CTX) is None
 
 
-def test_al01_rechaza_ambito_desconocido_y_acumulados_negativos():
+def test_al01_rechaza_acumulados_negativos():
     with pytest.raises(ValueError):
-        evaluar_proximidad_limite_ordinario(1, 8 * H, 60 * M, CTX, ambito="mensual")
-    with pytest.raises(ValueError):
-        evaluar_proximidad_limite_ordinario(-1, 8 * H, 60 * M, CTX, ambito="diario")
+        evaluar_proximidad_limite_ordinario(-1, 46 * H, 60 * M, CTX)
 
 
 # --- AL08 / P-28: descanso semanal no acreditado -------------------------------------------------------------
@@ -256,10 +253,25 @@ def test_p28_un_dia_solo_con_tiempo_pendiente_no_acredita_descanso():
     assert a.codigo == "AL08"
 
 
-def test_p28_una_racha_larga_genera_una_sola_alerta_estable_al_recalcular_con_mas_dias():
+def test_p28_una_racha_que_crece_sin_llegar_al_siguiente_multiplo_conserva_la_misma_alerta():
     corta = evaluar_descanso_semanal(_dias(7), BASE, CTX)
-    larga = evaluar_descanso_semanal(_dias(10), BASE, CTX)
+    larga = evaluar_descanso_semanal(_dias(13), BASE, CTX)
     assert [clave_deduplicacion(a) for a in corta] == [clave_deduplicacion(a) for a in larga]
+
+
+def test_q_m_la_alerta_se_repite_en_cada_multiplo_de_siete_dias_seguidos_con_clave_distinta():
+    alertas = evaluar_descanso_semanal(_dias(21), BASE, CTX)
+    assert [a.sujeto for a in alertas] == ["7_dias_seguidos", "14_dias_seguidos", "21_dias_seguidos"]
+    assert [a.dia_logico for a in alertas] == [_dias(21)[6], _dias(21)[13], _dias(21)[20]]
+    assert len({clave_deduplicacion(a) for a in alertas}) == 3
+    assert len(evaluar_descanso_semanal(_dias(14), BASE, CTX)) == 2
+    assert len(evaluar_descanso_semanal(_dias(20), BASE, CTX)) == 2
+
+
+def test_q_m_un_descanso_en_medio_reinicia_la_cuenta_de_multiplos():
+    dias = _dias(15)
+    dias.pop(7)  # dos rachas de 7 y 7 dias: una alerta cada una, ninguna llega a 14
+    assert [a.sujeto for a in evaluar_descanso_semanal(dias, BASE, CTX)] == ["7_dias_seguidos", "7_dias_seguidos"]
 
 
 def test_p28_la_racha_cruza_semanas_y_el_orden_de_los_dias_no_importa():
@@ -274,6 +286,7 @@ def test_p28_el_limite_sale_de_la_norma_versionada_y_sin_ella_es_al12():
     versiones = tuple(v for v in BASE if v.clave != n.DESCANSO_DIAS_TRABAJO_MAX) + (siete,)
     assert evaluar_descanso_semanal(_dias(7), versiones, CTX) == ()
     assert len(evaluar_descanso_semanal(_dias(8), versiones, CTX)) == 1
+    assert len(evaluar_descanso_semanal(_dias(16), versiones, CTX)) == 2  # el multiplo sigue al limite versionado
     sin_norma = tuple(v for v in BASE if v.clave != n.DESCANSO_DIAS_TRABAJO_MAX)
     (a,) = evaluar_descanso_semanal(_dias(7), sin_norma, CTX)
     assert a.codigo == "AL12" and a.sujeto == f"falta:{n.DESCANSO_DIAS_TRABAJO_MAX}"
@@ -295,3 +308,15 @@ def test_al11_sin_umbral_configurado_no_alerta_y_valores_negativos_se_rechazan()
     assert evaluar_umbral_interno(99 * H, None, CTX, sujeto="extra_semanal") is None
     with pytest.raises(ValueError):
         evaluar_umbral_interno(-1, 9 * H, CTX, sujeto="extra_semanal")
+
+
+# --- AL12 por motivo: lo que compone el motor (T7) cuando falta o es ambiguo un dato ----------------------------
+
+def test_alertas_de_motivos_abre_un_al12_por_motivo_distinto_y_ordenado():
+    from Dominio.alertas import alertas_de_motivos
+
+    alertas = alertas_de_motivos(["falta:b", "falta:a", "falta:b"], CTX)
+    assert [(a.codigo, a.sujeto, a.severidad) for a in alertas] == [
+        ("AL12", "falta:a", "calculo_pendiente"), ("AL12", "falta:b", "calculo_pendiente"),
+    ]
+    assert all(a.bloquea_cierre for a in alertas) and alertas_de_motivos([], CTX) == ()

@@ -1,0 +1,62 @@
+# E3a — Conversión de relojes a un solo Genérico (varios archivos a la vez)
+
+## Objetivo
+Seleccionar a la vez los reportes de todos los relojes de una empresa (Excel `.xlsx`/`.xls` y CSV mezclados) y generar **un solo archivo Genérico**, ordenado por `No.` y `Date/Time`. Caso BATAB: PLANTA, CEDIS PATIO y CEDIS OFICINA.
+
+## Problema y por qué
+La nómina se revisa en un solo paso, pero hoy cada archivo se convierte por separado y salen 3 archivos. V1 abre uno a la vez y no lee CSV.
+
+## Decisiones del propietario (02/12/2026)
+- D1: el número de empleado no se repite entre los relojes de una misma empresa.
+- D2: orden del Genérico: `No.`, luego `Date/Time`.
+- D3: una checada única en una fecha es una **checada omitida** (corrección del emparejamiento: E1-T9).
+- D4: una fecha sin checadas **puede ser el descanso**; la conversión no genera filas ni la clasifica (HO05, E4).
+- D5: las checadas en descanso o festivo **se consideran tiempo extra**, como **categoría aparte** «extra por descanso/festivo trabajado»: todo el tiempo confirmado, sin consumir el tope del art. 66 ni compensar faltantes (arts. 73 y 75; resuelta el 02/12/2026, por validar con el asesor laboral; sustituye «no asumir extras automáticamente» del plan cap. 8 y P29). Se implementa en E1-T10. La conversión las conserva siempre.
+
+## Formatos verificados (estructura, sin datos personales)
+1. **Ver Fichaje de Asistencia** (PLANTA, xlsx): título fila 1, encabezados fila 2 (`ID de Persona`, `Nombre de la Persona`, `Fecha de Fichaje`, `Registro de Asistencia`, `Verificar tipo`, `Zona horaria`, `Fuente`); una fila por checada en orden descendente; ID texto con ceros a la izquierda; fecha **MM/DD/AAAA** en texto; hora `HH:MM:SS`.
+2. **Informe de tarjetas horarias** (PATIO, hoja `Employee Timecard`, xlsx y xls): bloques `Período de pago` (D = `AAAA-MM-DD-AAAA-MM-DD`), `Empleado` (D = `NOMBRE\n(10)`), encabezados, días (A día, B `AAAA-MM-DD`, C ENTRADA, D SALIDA, G Nota), `Horas totales`. Fila de continuación sin día ni fecha = misma fecha anterior.
+3. **Informe de tarjetas horarias** (OFICINA, CSV UTF-8): mismo esquema; fecha `AAAAMMDD`, `NOMBRE (1)`, horas `HH:MM`; anchos de fila irregulares. Al reguardarlo en Excel, la fecha llega como entero y la hora como `time`, con `Período` en mojibake.
+4. **Canónico/Genérico**: `Department`, `Name`, `No.`, `Date/Time` (+ `Location ID`).
+
+La columna ENTRADA no es confiable (hay checadas únicas de 16:52 como ENTRADA): el sentido no se exporta. La semana se lee del contenido, no del nombre del archivo.
+
+## Alcance
+- `Servicios/Relojes/`: lector de celdas (xlsx/xls/csv), registro `formatos/` (un módulo por formato con `reconoce()` y `convertir()`), consolidación y exportación.
+- Pantalla (trío `frm_/vista_/controlador_` + modelo si aplica) para elegir varios archivos.
+- Salida xlsx: las 5 columnas de V1 + `Reloj` y `Archivo origen` al final, hoja única.
+- Fuera de alcance: BD, lotes, hash, deduplicación (E3); NGTeco tabular de V1 (sin muestra: se rechaza con mensaje); escribir en V1.
+
+## Reglas
+- Nada se descarta en silencio: cada fila con datos se convierte o se rechaza con archivo, fila y motivo.
+- Exactamente un formato → convierte; ninguno → rechazo; dos o más → se detiene y el usuario elige.
+- Bloquean la generación (con mensaje): archivo no reconocido o ilegible, mismo archivo repetido (por contenido), periodos distintos entre archivos, mismo `No.` con dos nombres distintos, dos archivos con el mismo reloj, filas rechazadas sin que el usuario las acepte.
+- El reloj se propone por el nombre del archivo (OFICINA, PATIO; si no, PLANTA) y el usuario lo confirma.
+- Los originales nunca se modifican; no se sobrescribe un archivo existente sin confirmación y nunca uno de los originales.
+- Pruebas solo con datos sintéticos; los archivos reales no entran al repositorio.
+
+## TDD
+Activado (propietario, 26/11/2026). Runner: `..\PyPortable314\python.exe -m pytest -q -W error`.
+
+## Tareas
+Rutas: todas delegadas (2+ archivos no triviales).
+- [ ] T1 — Lector de celdas y formatos con detección.
+- [ ] T2 — Consolidación, validaciones y exportación.
+- [ ] T3 — Pantalla de selección múltiple, claro/oscuro, y registro en la ventana principal.
+
+## Aceptación
+- Con los 3 archivos BATAB (solo lectura, fuera del repo): 957 checadas (723 + 201 + 33), 85 empleados, periodo 18–24/11/2026, orden correcto.
+- Sintéticos por formato; ambigüedad, no reconocido y rechazos probados.
+- El Genérico lo reconoce V1 (fila 1: B `Name`, C `No.`, D `Date/Time`).
+
+## Entrega
+Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main` (ya elegida). Commits locales, **sin push** (propietario, 02/12/2026). Pronóstico ~1 100 líneas con pruebas: un PR por tarea. RDD: off.
+
+## Preguntas abiertas
+- Ninguna (D5 resuelta).
+
+## Progreso
+- 02/12/2026: documento creado. Línea base: 1 200 passed, 2 skipped. V1 sin cambios.
+
+## Siguiente paso
+E1-T8, E1-T9 y E1-T10 (en `e1-motor-jornada.md`), después T1.
