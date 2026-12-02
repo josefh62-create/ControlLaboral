@@ -62,6 +62,11 @@ CAT_DESCANSO_TRABAJADO = "extra_descanso_festivo"  # extra por descanso semanal/
 ETQ_EXCESO_LEGAL = "exceso_legal"
 ETQ_FUERA_DISTRIBUCION = "fuera_distribucion_art66"
 
+# Acumuladores independientes derivados de las etiquetas del tiempo de la categoria `extra_descanso_festivo`
+# (solicitud del propietario, 02/12/2026): son VISTAS, nunca se suman otra vez a ningun total.
+ETQ_FESTIVO_TRABAJADO = "descanso_obligatorio_trabajado"
+ETQ_DESCANSO_SEMANAL_TRABAJADO = "descanso_semanal_trabajado"
+
 MOTIVO_FUERA_DIAS = "fuera_distribucion_art66:dias"
 MOTIVO_FUERA_DIARIO = "fuera_distribucion_art66:diario"
 
@@ -120,6 +125,10 @@ class DiaExtra:
     excede_tope_art61: bool
     por_clasificar_s: int = 0
     descanso_trabajado_s: int = 0  # extra por descanso/festivo trabajado: aparte de doble/triple/pendiente art. 66
+    # Vistas por etiqueta de la categoria anterior (no suman otra vez): el traslape se cuenta en ambas vistas.
+    festivo_trabajado_s: int = 0
+    descanso_semanal_trabajado_s: int = 0
+    festivo_en_descanso_s: int = 0
 
     @property
     def total_s(self) -> int:
@@ -161,6 +170,26 @@ class ResultadoExtra:
     @property
     def descanso_trabajado_s(self) -> int:
         return self.total_s(CAT_DESCANSO_TRABAJADO)
+
+    def _vista_descanso_s(self, *etiquetas: str) -> int:
+        """Segundos de la categoria `extra_descanso_festivo` que llevan TODAS las `etiquetas` (vista, no total)."""
+        return sum(
+            c.segmento.intervalo.duracion for c in self.segmentos
+            if c.categoria == CAT_DESCANSO_TRABAJADO and all(e in c.segmento.etiquetas for e in etiquetas)
+        )
+
+    @property
+    def festivo_trabajado_s(self) -> int:
+        return self._vista_descanso_s(ETQ_FESTIVO_TRABAJADO)
+
+    @property
+    def descanso_semanal_trabajado_s(self) -> int:
+        return self._vista_descanso_s(ETQ_DESCANSO_SEMANAL_TRABAJADO)
+
+    @property
+    def festivo_en_descanso_s(self) -> int:
+        """Festivo que cae en el descanso semanal del trabajador: aparece en ambas vistas, una vez en la categoria."""
+        return self._vista_descanso_s(ETQ_FESTIVO_TRABAJADO, ETQ_DESCANSO_SEMANAL_TRABAJADO)
 
     @property
     def extra_total_s(self) -> int:
@@ -375,11 +404,19 @@ def _resumen_por_dia(clasificados, jornadas, versiones, motivos: set[str]) -> tu
                 tope = tope_diario_s(REGIMENES[tipo], versiones, dia)
             except _ERRORES_DE_CONFIGURACION as error:
                 motivos.add(_motivo_de(error))
+        def vista(*etiquetas):
+            return sum(
+                c.segmento.intervalo.duracion for c in por_dia[dia]
+                if c.categoria == CAT_DESCANSO_TRABAJADO and all(e in c.segmento.etiquetas for e in etiquetas)
+            )
+
         ordinario = suma(CAT_ORDINARIO)
         legal = sum(c.segmento.intervalo.duracion for c in por_dia[dia] if ETQ_EXCESO_LEGAL in c.etiquetas)
         dias.append(DiaExtra(
             dia, tipo, tope, ordinario, suma(CAT_DOBLE), suma(CAT_TRIPLE), suma(CAT_PENDIENTE), legal,
             tope is not None and ordinario > tope, suma(CAT_POR_CLASIFICAR), suma(CAT_DESCANSO_TRABAJADO),
+            vista(ETQ_FESTIVO_TRABAJADO), vista(ETQ_DESCANSO_SEMANAL_TRABAJADO),
+            vista(ETQ_FESTIVO_TRABAJADO, ETQ_DESCANSO_SEMANAL_TRABAJADO),
         ))
     return tuple(dias)
 
