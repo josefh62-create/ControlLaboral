@@ -22,7 +22,7 @@ extra, en orden cronologico:
 Descanso semanal / obligatorio trabajado (decision del propietario, 02/12/2026; LFT arts. 73 y 75; por validar
 con el asesor laboral): el criterio ya lo entrega separado (`DESCANSO_TRABAJADO`) y aqui es la categoria
 `extra_descanso_festivo`. No consume el tope diario ni los dias por semana del art. 66, no se parte en
-doble/triple, no entra al tope art. 66 semanal ni al art. 68 y por tanto no genera AL03-AL06. Conserva la
+doble/triple, no entra al tope art. 66 semanal ni al art. 68 y por tanto no genera AL03-AL06 (si AL02: es tiempo extra detectado). Conserva la
 autorizacion (RE03). El total diario de 12 h (art. 68, AL07) sigue midiendo TODO el tiempo fisico del dia: el
 `exceso_legal` es una etiqueta y esos minutos no cambian de categoria.
 
@@ -323,10 +323,11 @@ def _anticipacion_s(versiones, fecha, empresa, motivos: set[str]) -> int | None:
 
 
 def _avisos_semanales(trozos, clasificados, topes, versiones, empresa, avisos: set[str], alertas: set[str], motivos):
+    if any(t.base in (EXTRA, DESCANSO_TRABAJADO) for t in trozos):
+        alertas.add(AL02)
     extras = [t for t in sorted(trozos, key=_orden) if t.base == EXTRA]
     if not extras:
         return
-    alertas.add(AL02)
     fecha = extras[-1].segmento.fecha_real  # los topes semanales se leen en la fecha de la ultima extra de la semana
     total_extra = sum(t.segmento.intervalo.duracion for t in extras)
     tope_66 = topes.valor(n.ART66_SEMANAL_S, fecha)

@@ -255,7 +255,7 @@ def _prohibiciones_de_menores(entrada: EntradaSemana, principal: ResultadoExtra,
         try:
             infracciones = evaluar_prohibiciones(
                 regimen, entrada.versiones, dia,
-                tiempo_extra_s=d.doble_s + d.triple_s + d.pendiente_s,
+                tiempo_extra_s=d.doble_s + d.triple_s + d.pendiente_s + d.descanso_trabajado_s,
                 es_domingo=dia.weekday() == 6,
                 es_descanso_obligatorio=calendario is not None and dia in calendario.descansos_obligatorios,
                 fin_del_dia_s=min(fin, MAX_FIN_DEL_DIA_S),

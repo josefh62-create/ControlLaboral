@@ -88,7 +88,8 @@ def test_lunes_a_viernes_40_h_mas_8_h_en_descanso_semanal_no_generan_extra_art_6
     assert horas(r, CAT_DESCANSO_TRABAJADO) == 8 and r.descanso_trabajado_s == 8 * H
     assert r.extra_s == 0 and r.confirmado_s == 48 * H
     assert r.estado == ESTADO_CALCULADO and r.invariantes == ()
-    assert not con_codigo(r, "AL02") and not con_codigo(r, "AL15") and not con_codigo(r, "AL05")
+    assert len(con_codigo(r, "AL02")) == 1  # es tiempo extra: se detecta aunque no consuma el art. 66
+    assert not con_codigo(r, "AL15") and not con_codigo(r, "AL05")
 
 
 def test_48_h_de_lunes_a_sabado_mas_8_h_en_descanso_conservan_las_2_h_del_art_66_y_suman_8_h_aparte():
@@ -249,3 +250,13 @@ def test_permutar_la_entrada_no_cambia_el_resultado_con_descanso_y_festivo(semil
         resultados.append(calcular_semana(replace(base, **campos)))
     assert verificar_equivalencia(resultados) == ()
     assert all(r.invariantes == () and r.descanso_trabajado_s == 16 * H for r in resultados)
+
+
+def test_al13_un_menor_que_trabaja_su_descanso_semanal_sigue_teniendo_tiempo_extra_prohibido():
+    sabado = 5
+    r = semana(
+        LUN_2027, {**exacto(PROGRAMA_40), sabado: [(8, 16)]}, PROGRAMA_40,
+        descansos=(sabado, DOMINGO), fecha_nacimiento=date(2009, 6, 1),
+    )
+    dia = LUN_2027 + timedelta(days=sabado)
+    assert any(a.dia_logico == dia and "extra" in a.sujeto for a in con_codigo(r, "AL13"))
