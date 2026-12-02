@@ -10,11 +10,13 @@ Compatibilidad de periodos entre archivos (documentado en doc. 03, E3a):
   vacio, por eso no se exige igualdad);
 - los declarados deben ser iguales entre si;
 - un archivo sin encabezado es compatible si su rango derivado esta CONTENIDO en el periodo
-  declarado de los demas; si ninguno declara periodo, cada rango derivado debe caber en el
+  declarado de los demas, o si solo lo rebasa en el dia SIGUIENTE al cierre (salida de madrugada;
+  decision del propietario, 02/12/2026): se conserva con la advertencia DIA_SIGUIENTE; si ninguno declara periodo, cada rango derivado debe caber en el
   mas amplio. Conservador: ante la duda bloquea.
 """
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 
 from Servicios.Relojes import conversion, lector
@@ -124,8 +126,26 @@ def _contenido(rango, periodo):
     return periodo[0] <= rango[0] and rango[1] <= periodo[1]
 
 
-def _verificar_periodos(informes, bloqueos):
+def _solo_dia_siguiente(rango, periodo):
+    """Empieza dentro del periodo y solo lo rebasa en el dia siguiente a su cierre."""
+    return (periodo[0] <= rango[0] <= periodo[1]
+            and rango[1] == periodo[1] + timedelta(days=1))
+
+
+def _aviso_dia_siguiente(informe, res, periodo):
+    extra = [c for c in res.checadas if c.fecha_hora.date() > periodo[1]]
+    horas = sorted(c.fecha_hora.time() for c in extra)
+    numeros = ", ".join(str(n) for n in sorted({c.numero for c in extra}))
+    return Problema(
+        "DIA_SIGUIENTE", f"'{informe.archivo}': {len(extra)} checada(s) del "
+        f"{extra[0].fecha_hora:%d/%m/%Y}, el día siguiente al cierre del período, entre las "
+        f"{horas[0]:%H:%M} y las {horas[-1]:%H:%M} (No. {numeros}). Se conservan; verifique que "
+        "sean salidas del último turno.", informe.archivo)
+
+
+def _verificar_periodos(conversiones, bloqueos, advertencias):
     """Devuelve el periodo comun o None."""
+    informes = [i for i, _ in conversiones]
     con = [i for i in informes if i.periodo_declarado]
     sin = [i for i in informes if not i.periodo_declarado and i.periodo_derivado]
     declarados = {i.periodo_declarado for i in con}
@@ -137,8 +157,11 @@ def _verificar_periodos(informes, bloqueos):
         return None
     if declarados:
         comun = next(iter(declarados))
+        resultados = {id(i): res for i, res in conversiones}
         for i in sin:
-            if not _contenido(i.periodo_derivado, comun):
+            if _solo_dia_siguiente(i.periodo_derivado, comun):
+                advertencias.append(_aviso_dia_siguiente(i, resultados[id(i)], comun))
+            elif not _contenido(i.periodo_derivado, comun):
                 bloqueos.append(Problema(
                     "PERIODOS_DISTINTOS",
                     f"Las checadas de '{i.archivo}' ({i.periodo_derivado[0]:%d/%m/%Y} a "
@@ -193,7 +216,7 @@ def consolidar(entradas, aceptar_rechazos=False):
                 + ", ".join(archivos) + ".", None))
 
     leidos = [i for i, _ in conversiones]
-    out.periodo = _verificar_periodos(leidos, out.bloqueos)
+    out.periodo = _verificar_periodos(conversiones, out.bloqueos, out.advertencias)
 
     nombres = {}
     for inf, res in conversiones:

@@ -135,6 +135,30 @@ def test_derivado_fuera_del_declarado_bloquea(tmp_path):
     assert "PERIODOS_DISTINTOS" in _codigos(c)
 
 
+def test_salida_del_dia_siguiente_se_conserva_con_advertencia(tmp_path):
+    p = _planta(tmp_path, registros=[("1", "A", "11/24/2026", "22:00:00"),
+                                     ("1", "A", "11/25/2026", "06:00:00")])
+    c = consolidar([EntradaArchivo(p, "PLANTA"), EntradaArchivo(_patio(tmp_path), "PATIO")])
+    assert c.bloqueos == [] and c.puede_exportar
+    (aviso,) = c.advertencias
+    assert aviso.codigo == "DIA_SIGUIENTE" and aviso.archivo == "planta.xlsx"
+    assert "1 checada(s) del 25/11/2026" in aviso.mensaje and "No. 1" in aviso.mensaje
+    assert datetime(2026, 11, 25, 6) in [f.fecha_hora for f in c.filas]
+    assert c.periodo == (date(2026, 11, 18), date(2026, 11, 24))
+
+
+@pytest.mark.parametrize("fechas", [
+    ("11/24/2026", "11/26/2026"),   # mas alla del dia siguiente
+    ("11/17/2026", "11/24/2026"),   # antes del inicio
+    ("11/17/2026", "11/25/2026"),   # antes del inicio y dia siguiente
+    ("11/25/2026", "11/25/2026"),   # archivo completo de otra semana
+])
+def test_fuera_del_dia_siguiente_sigue_bloqueando(tmp_path, fechas):
+    p = _planta(tmp_path, registros=[("1", "A", f, "06:00:00") for f in fechas])
+    c = consolidar([EntradaArchivo(p, "PLANTA"), EntradaArchivo(_patio(tmp_path), "PATIO")])
+    assert "PERIODOS_DISTINTOS" in _codigos(c)
+
+
 def test_todos_derivados_deben_caber_en_el_mas_amplio(tmp_path):
     a = _planta(tmp_path, "a.xlsx", [("1", "A", "11/18/2026", "08:00:00"),
                                      ("1", "A", "11/24/2026", "08:00:00")])
