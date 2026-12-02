@@ -178,6 +178,21 @@ class ResultadoSemana:
         return self.extra.descanso_trabajado_s
 
     @property
+    def festivo_trabajado_s(self) -> int:
+        """Vista: horas de descanso obligatorio trabajadas (no se suma otra vez a ningun total)."""
+        return self.extra.festivo_trabajado_s
+
+    @property
+    def descanso_semanal_trabajado_s(self) -> int:
+        """Vista: horas de descanso semanal trabajadas (no se suma otra vez a ningun total)."""
+        return self.extra.descanso_semanal_trabajado_s
+
+    @property
+    def festivo_en_descanso_s(self) -> int:
+        """Vista: festivo que coincide con el descanso semanal; esta en ambas vistas y una vez en la categoria."""
+        return self.extra.festivo_en_descanso_s
+
+    @property
     def confirmado_s(self) -> int:
         return self.extra.confirmado_s
 
