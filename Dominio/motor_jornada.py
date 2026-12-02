@@ -14,7 +14,7 @@ el sistema de archivos ni el reloj: todo entra en `EntradaSemana`.
 - Cada resultado trae las versiones de parametros usadas (las vigentes en las fechas de la semana; las patronales
   solo de las empresas involucradas) y la huella SHA-256 canonica de la entrada (independiente del orden).
   La `version` de cada alerta es el digest de esas reglas: recalcular con las mismas reglas da las mismas claves.
-- AL01 (diaria y semanal), AL11 (extra semanal contra el umbral patronal por empresa; sin umbral no se evalua),
+- AL01 (solo semanal, decision del propietario 28/11/2026), AL11 (extra semanal contra el umbral patronal por empresa; sin umbral no se evalua),
   AL08 (racha de dias, incluida la de semanas previas que aporte quien llama) y AL13 (menores, si se entrega la
   fecha de nacimiento) se evaluan aqui con los evaluadores puros de `alertas.py`.
 - El tiempo de otras semanas laborales que toque la jornada (turno que cruza el cierre de la semana) no se
@@ -270,22 +270,12 @@ def _umbral_extra_semanal(versiones, fecha: date, empresa: str, motivos: set[str
 
 
 def _alertas_de_limites(entrada: EntradaSemana, principal: ResultadoExtra, ctx, motivos: set[str]) -> list[Alerta]:
-    """AL01 (diaria por tipo de jornada y semanal) y AL11 (extra semanal contra el umbral patronal)."""
+    """AL01 (solo semanal, decision 28/11/2026) y AL11 (extra semanal contra el umbral patronal)."""
     alertas = []
-    for d in principal.dias:
-        if d.tope_art61_s is None:
-            continue
-        anticipacion = _anticipacion_s(entrada.versiones, d.dia_logico, entrada.empresa, motivos)
-        aviso = evaluar_proximidad_limite_ordinario(
-            d.total_s, d.tope_art61_s, anticipacion, ctx, ambito="diario", dia_logico=d.dia_logico
-        )
-        alertas += [aviso] if aviso else []
     topes, _ = _topes_semanales(entrada.versiones, entrada.semana)
     if topes is not None and topes[0] == topes[1]:  # sin un solo tope (transicion) no hay limite que avisar
         anticipacion = _anticipacion_s(entrada.versiones, entrada.semana.hasta - _UN_DIA, entrada.empresa, motivos)
-        aviso = evaluar_proximidad_limite_ordinario(
-            principal.confirmado_s, topes[0], anticipacion, ctx, ambito="semanal"
-        )
+        aviso = evaluar_proximidad_limite_ordinario(principal.confirmado_s, topes[0], anticipacion, ctx)
         alertas += [aviso] if aviso else []
     extras = [c.segmento.fecha_real for c in principal.segmentos if c.categoria in (CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE)]
     if extras:

@@ -207,27 +207,24 @@ def test_al10_sin_incidencias_ni_marcas_no_alerta():
 
 # --- AL01: proximidad al limite ordinario (parte pura) ----------------------------------------------------
 
-def test_al01_con_anticipacion_de_60_min_avisa_desde_7_h_hasta_el_tope_de_8_h():
+def test_al01_con_anticipacion_de_60_min_avisa_desde_45_h_hasta_el_tope_semanal_de_46_h():
     def evaluar(acumulado):
-        return evaluar_proximidad_limite_ordinario(acumulado, 8 * H, 60 * M, CTX, ambito="diario",
-                                                   dia_logico=LUN_2027)
+        return evaluar_proximidad_limite_ordinario(acumulado, 46 * H, 60 * M, CTX)
 
-    assert evaluar(7 * H - 1) is None
-    assert evaluar(7 * H).codigo == "AL01" and evaluar(7 * H).severidad == "preventivo"
-    assert evaluar(8 * H).sujeto == "diario"
-    assert evaluar(8 * H + 1) is None  # ya es extra: lo avisa AL02, no AL01
+    assert evaluar(45 * H - 1) is None
+    assert evaluar(45 * H).codigo == "AL01" and evaluar(45 * H).severidad == "preventivo"
+    assert evaluar(46 * H).sujeto == "semanal" and evaluar(46 * H).dia_logico is None
+    assert evaluar(46 * H + 1) is None  # ya es extra: lo avisa AL02, no AL01
 
 
 def test_al01_sin_anticipacion_o_sin_tope_configurados_no_alerta():
-    assert evaluar_proximidad_limite_ordinario(8 * H, 8 * H, None, CTX, ambito="semanal") is None
-    assert evaluar_proximidad_limite_ordinario(8 * H, None, 60 * M, CTX, ambito="semanal") is None
+    assert evaluar_proximidad_limite_ordinario(46 * H, 46 * H, None, CTX) is None
+    assert evaluar_proximidad_limite_ordinario(46 * H, None, 60 * M, CTX) is None
 
 
-def test_al01_rechaza_ambito_desconocido_y_acumulados_negativos():
+def test_al01_rechaza_acumulados_negativos():
     with pytest.raises(ValueError):
-        evaluar_proximidad_limite_ordinario(1, 8 * H, 60 * M, CTX, ambito="mensual")
-    with pytest.raises(ValueError):
-        evaluar_proximidad_limite_ordinario(-1, 8 * H, 60 * M, CTX, ambito="diario")
+        evaluar_proximidad_limite_ordinario(-1, 46 * H, 60 * M, CTX)
 
 
 # --- AL08 / P-28: descanso semanal no acreditado -------------------------------------------------------------

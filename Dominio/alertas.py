@@ -56,7 +56,7 @@ class DefinicionAlerta:
 
 _TEXTOS_AL = {
     "AL01": (
-        "Avisar que el tiempo ordinario del día o de la semana está cerca de su límite.",
+        "Avisar que el tiempo ordinario de la semana está cerca del tope semanal.",
         "Es preventiva: revise si el trabajador llegará a tiempo extra y ajuste su programación. La anticipación es la anticipación preventiva configurada por empresa.",
     ),
     "AL02": (
@@ -124,7 +124,7 @@ def _d(codigo, nombre, nivel, severidades, bloquea_cierre=False, nota=""):
 
 
 _DEFINICIONES = (
-    _d("AL01", "Próximo a límite ordinario diario/semanal", "Preventivo", ("preventivo",)),
+    _d("AL01", "Próximo a límite ordinario semanal", "Preventivo", ("preventivo",)),
     _d("AL02", "Tiempo extraordinario detectado", "Informativo/revisión", ("informativo", "revision")),
     _d("AL03", "Próximo a tope art. 66 semanal", "Preventivo", ("preventivo",)),
     _d("AL04", "Tope art. 66 alcanzado / superado", "Advertencia diferenciada", ("advertencia",)),
@@ -329,21 +329,17 @@ def _no_negativo(valor, nombre):
     return valor
 
 
-def evaluar_proximidad_limite_ordinario(
-    acumulado_s, tope_s, anticipacion_s, ctx: ContextoAlerta, *, ambito: str, dia_logico: date | None = None
-) -> Alerta | None:
-    """AL01 (preventiva): `acumulado` en [tope - anticipacion, tope]. Por encima ya es extra (AL02).
+def evaluar_proximidad_limite_ordinario(acumulado_s, tope_s, anticipacion_s, ctx: ContextoAlerta) -> Alerta | None:
+    """AL01 (preventiva, solo semanal; decision del propietario 28/11/2026): `acumulado` de la semana en
+    [tope - anticipacion, tope]. Por encima ya es extra (AL02).
 
-    Sin tope o sin anticipacion configurados no hay aviso (como el preventivo de T5). `ambito` es
-    "diario" o "semanal": quien llama decide cual tope entrega.
+    Sin tope o sin anticipacion configurados no hay aviso. No hay aviso diario: el limite diario no genera AL01.
     """
-    if ambito not in ("diario", "semanal"):
-        raise ValueError(f"ambito desconocido: {ambito!r}")
     _no_negativo(acumulado_s, "acumulado_s")
     if tope_s is None or anticipacion_s is None:
         return None
     if tope_s - anticipacion_s <= acumulado_s <= tope_s:
-        return _alerta(ctx, AL01, dia_logico=dia_logico, sujeto=ambito)
+        return _alerta(ctx, AL01, sujeto="semanal")
     return None
 
 

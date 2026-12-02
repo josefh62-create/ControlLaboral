@@ -44,14 +44,15 @@ def patronal(clave, valor, empresa=None, vigencia=None):
 
 # --- Composicion basica y estado ---------------------------------------------------------------------------
 
-def test_semana_exacta_de_46_h_es_calculada_sin_extra_y_con_avisos_preventivos_de_limite():
+def test_semana_exacta_de_46_h_es_calculada_sin_extra_y_con_aviso_preventivo_semanal():
     r = calcular_semana(entrada(LUN_2027, exacto()))
     assert isinstance(r, ResultadoSemana) and r.estado == ESTADO_CALCULADO and r.provisional is False
     assert r.motivos == () and r.invariantes == () and not r.bloquea_cierre
     assert (r.ordinario_s, r.extra_s, r.por_clasificar_s, r.confirmado_s) == (46 * H, 0, 0, 46 * H)
-    # AL01 (Q-I: 60 min de anticipacion): la semana llega al tope de 46 h y cada dia de 8 h llega al de su tipo.
-    assert {(a.codigo, a.sujeto) for a in r.alertas} == {("AL01", "semanal"), ("AL01", "diario")}
-    assert len(con_codigo(r, "AL01")) == 1 + 5
+    # AL01 (Q-I: 60 min de anticipacion; solo semanal, decision 28/11/2026): la semana llega al tope de 46 h;
+    # los dias de 8 h que llegan a su tope diario NO generan aviso.
+    assert {(a.codigo, a.sujeto) for a in r.alertas} == {("AL01", "semanal")}
+    assert len(con_codigo(r, "AL01")) == 1
 
 
 def test_el_resultado_es_inmutable_y_conserva_la_semana_integra():
@@ -266,6 +267,12 @@ def _semanal(sabado_fin):
 def test_al01_semanal_avisa_desde_una_hora_antes_del_tope_semanal():
     assert [a for a in con_codigo(_semanal((13, 30)), "AL01") if a.sujeto == "semanal"]  # 45 h 30
     assert [a for a in con_codigo(_semanal((12, 59)), "AL01") if a.sujeto == "semanal"] == []  # 44 h 59
+
+
+def test_al01_no_tiene_aviso_diario_aunque_un_dia_llegue_a_su_tope():
+    r = calcular_semana(entrada(LUN_2027, {**exacto(), 5: [(8, 9)]}))  # el sabado queda corto; lunes sigue en 8 h
+    assert [a for a in con_codigo(r, "AL01") if a.sujeto != "semanal"] == []
+    assert not [a for a in con_codigo(r, "AL01") if a.dia_logico is not None]
 
 
 def test_al01_sin_anticipacion_configurada_no_avisa():

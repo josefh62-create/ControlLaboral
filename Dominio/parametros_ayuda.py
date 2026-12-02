@@ -47,7 +47,7 @@ def _t(clave: str, proposito: str, uso: str) -> None:
 
 # --- Limites legales de jornada -----------------------------------------------------------------------------
 _t(n.ORDINARIA_SEMANAL_S, "Tope legal de tiempo ordinario por semana laboral, según el año (art. 59 y transitorios del decreto).",
-   "El tiempo confirmado de la semana por encima de este tope es tiempo extra; cerca del tope se emite AL01 y si el "
+   "El tiempo confirmado de la semana por encima de este tope es tiempo extra; cerca del tope se emite AL01 (solo semanal) y si el "
    "horario acordado ya lo rebasa, AL15. " + _LEGAL)
 _t(n.ART66_SEMANAL_S, "Tope semanal de tiempo extra pagado doble (art. 66); lo que pasa de ese tope se paga triple.",
    "Se consulta al repartir la extra de la semana: cerca del tope se emite AL03 y al alcanzarlo o superarlo, AL04. " + _LEGAL)
@@ -135,7 +135,7 @@ _t(n.SEMANA_INICIO_DIA, "Día en que inicia la semana laboral (0 = lunes … 6 =
    "Define dónde se acumula la semana contra el tope; no es el corte de nómina y no se reinicia por mes ni por año "
    "(RE01). Se configura por empresa.")
 _t(n.ANTICIPACION_PREVENTIVA_S, "Anticipación con que avisan las alertas preventivas antes de llegar a un tope.",
-   "Controla AL01 y AL03: avisa cuando el acumulado está a ese tiempo o menos del tope. Sin valor no hay avisos "
+   "Controla AL01 (semanal) y AL03: avisa cuando el acumulado está a ese tiempo o menos del tope. Sin valor no hay avisos "
    "preventivos. Se configura por empresa.")
 _t(n.UMBRAL_EXTRA_SEMANAL_S, "Umbral interno de tiempo extra semanal que la empresa fija por debajo de los límites legales.",
    "Si la extra confirmada de la semana lo rebasa se emite AL11 (advertencia administrativa); sin valor no se "

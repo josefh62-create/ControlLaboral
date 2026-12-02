@@ -166,7 +166,7 @@ Configurar anticipación preventiva (minutos o porcentaje), límite interno opci
 
 | Código | Disparador | Nivel |
 |---|---|---|
-| AL01 | Próximo a límite ordinario diario/semanal | Preventivo |
+| AL01 | Próximo a límite ordinario semanal (solo semanal; decisión del propietario, 28/11/2026) | Preventivo |
 | AL02 | Tiempo extraordinario detectado | Informativo/revisión |
 | AL03 | Próximo a tope art. 66 semanal | Preventivo |
 | AL04 | Tope art. 66 alcanzado / superado | Advertencia diferenciada |
