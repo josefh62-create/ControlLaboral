@@ -32,7 +32,7 @@ def convertir_hojas(hojas, formato=None, hoja=None):
     if not candidatos:
         pedido = f" '{formato}'" if formato else ""
         raise FormatoNoReconocido(
-            f"El archivo no coincide con ningun formato{pedido} conocido de reloj.")
+            f"El archivo no coincide con ningún formato{pedido} conocido de reloj.")
     if len(candidatos) > 1:
         raise FormatoAmbiguo(candidatos)
     c = candidatos[0]

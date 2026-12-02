@@ -32,7 +32,7 @@ def _fecha(v):
             return datetime.strptime(s, patron).date()
         except ValueError:
             continue
-    raise ValueError(f"fecha no valida, se espera MM/DD/AAAA: '{s}'")
+    raise ValueError(f"fecha no válida, se espera MM/DD/AAAA: '{s}'")
 
 
 def convertir(hoja):

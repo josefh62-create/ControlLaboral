@@ -112,7 +112,7 @@ def convertir(hoja):
             continue
         try:
             if nombre is None:
-                raise ValueError("el bloque no tiene empleado con numero reconocible "
+                raise ValueError("el bloque no tiene empleado con número reconocible "
                                  "('NOMBRE (n)')")
             if error_fecha:
                 raise ValueError(error_fecha)

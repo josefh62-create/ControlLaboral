@@ -132,7 +132,7 @@ def _verificar_periodos(informes, bloqueos):
         detalle = "; ".join(f"{i.archivo}: {i.periodo_declarado[0]:%d/%m/%Y} a "
                             f"{i.periodo_declarado[1]:%d/%m/%Y}" for i in con)
         bloqueos.append(Problema("PERIODOS_DISTINTOS",
-                                 f"Los archivos declaran periodos distintos ({detalle}).", None))
+                                 f"Los archivos declaran períodos distintos ({detalle}).", None))
         return None
     if declarados:
         comun = next(iter(declarados))
@@ -141,7 +141,7 @@ def _verificar_periodos(informes, bloqueos):
                 bloqueos.append(Problema(
                     "PERIODOS_DISTINTOS",
                     f"Las checadas de '{i.archivo}' ({i.periodo_derivado[0]:%d/%m/%Y} a "
-                    f"{i.periodo_derivado[1]:%d/%m/%Y}) no caben en el periodo declarado "
+                    f"{i.periodo_derivado[1]:%d/%m/%Y}) no caben en el período declarado "
                     f"({comun[0]:%d/%m/%Y} a {comun[1]:%d/%m/%Y}).", i.archivo))
         return comun
     if not sin:
@@ -151,7 +151,7 @@ def _verificar_periodos(informes, bloqueos):
         if not _contenido(i.periodo_derivado, ancho.periodo_derivado):
             bloqueos.append(Problema(
                 "PERIODOS_DISTINTOS",
-                f"'{i.archivo}' cubre fechas fuera del periodo de '{ancho.archivo}'.",
+                f"'{i.archivo}' cubre fechas fuera del período de '{ancho.archivo}'.",
                 i.archivo))
     return ancho.periodo_derivado
 
@@ -162,7 +162,7 @@ def consolidar(entradas, aceptar_rechazos=False):
     out = Consolidado()
     entradas = list(entradas)
     if not entradas:
-        out.bloqueos.append(Problema("SIN_ARCHIVOS", "No se selecciono ningun archivo."))
+        out.bloqueos.append(Problema("SIN_ARCHIVOS", "No se seleccionó ningún archivo."))
         return out
     conversiones = []
     for e in entradas:
@@ -188,7 +188,7 @@ def consolidar(entradas, aceptar_rechazos=False):
     for archivos in relojes.values():
         if len(archivos) > 1:
             out.bloqueos.append(Problema(
-                "RELOJ_DUPLICADO", "El mismo nombre de reloj se uso en varios archivos: "
+                "RELOJ_DUPLICADO", "El mismo nombre de reloj se usó en varios archivos: "
                 + ", ".join(archivos) + ".", None))
 
     leidos = [i for i, _ in conversiones]
@@ -218,7 +218,7 @@ def consolidar(entradas, aceptar_rechazos=False):
         if inf.fuera_periodo:
             out.advertencias.append(Problema(
                 "FUERA_PERIODO", f"'{inf.archivo}': {inf.fuera_periodo} checada(s) fuera del "
-                "periodo declarado (se conservan).", inf.archivo))
+                "período declarado (se conservan).", inf.archivo))
     if leidos and not out.filas:
         out.bloqueos.append(Problema("SIN_CHECADAS", "Los archivos no contienen checadas."))
 

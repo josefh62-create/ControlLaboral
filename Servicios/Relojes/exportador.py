@@ -73,7 +73,7 @@ def exportar(consolidado, destino, empresa, location_id="", sobrescribir=False):
     if consolidado.bloqueos:
         raise ErrorExportacion(
             f"No se puede exportar: hay {len(consolidado.bloqueos)} problema(s) que "
-            "bloquean la generacion.")
+            "bloquean la generación.")
     destino = Path(destino)
     if _es_original(destino, consolidado):
         raise ErrorExportacion("El destino es uno de los archivos originales; nunca se "
@@ -81,7 +81,7 @@ def exportar(consolidado, destino, empresa, location_id="", sobrescribir=False):
     if not destino.parent.is_dir():
         raise ErrorExportacion(f"La carpeta de destino no existe: {destino.parent}")
     if destino.exists() and not sobrescribir:
-        raise ErrorExportacion(f"El archivo ya existe y no se sobrescribe sin confirmacion: "
+        raise ErrorExportacion(f"El archivo ya existe y no se sobrescribe sin confirmación: "
                                f"{destino.name}")
     wb = openpyxl.Workbook()
     ws = wb.active
