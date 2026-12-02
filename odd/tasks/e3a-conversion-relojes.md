@@ -40,8 +40,8 @@ Activado (propietario, 26/11/2026). Runner: `..\PyPortable314\python.exe -m pyte
 
 ## Tareas
 Rutas: todas delegadas (2+ archivos no triviales).
-- [ ] T1 — Lector de celdas y formatos con detección.
-- [ ] T2 — Consolidación, validaciones y exportación.
+- [x] T1 — Lector de celdas y formatos con detección. Ruta: delegada (escritor único). Commit `8c35d2e`.
+- [x] T2 — Consolidación, validaciones y exportación. Ruta: delegada (escritor único). Commit `46c5370`.
 - [ ] T3 — Pantalla de selección múltiple, claro/oscuro, y registro en la ventana principal.
 
 ## Aceptación
@@ -58,5 +58,10 @@ Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main
 ## Progreso
 - 02/12/2026: documento creado. Línea base: 1 200 passed, 2 skipped. V1 sin cambios.
 
+- 02/12/2026: T1 y T2 hechas (TDD: RED observado por `ModuleNotFoundError`/`ImportError`, luego GREEN). `Servicios/Relojes/`: `lector.py` (xlsx openpyxl, xls xlrd, csv utf-8-sig→cp1252, tipo por firma del contenido), `formatos/` (`ficha_asistencia`, `tarjetas_horarias`, `canonico`; autodescubiertos), `conversion.py` (detección por hoja; formato/hoja explícitos), `consolidacion.py`, `exportador.py`. Suite: 1 306 passed, 1 skipped. `openpyxl==3.1.5` agregado a `requirements.txt`.
+- Verificación con los 5 archivos reales de BATAB (solo lectura, resultados fuera del repo, nada comprometido): `SEM-48.xlsx` + PATIO `47VN.xlsx` + OFICINA `47NV.csv` = 723 + 201 + 33 = **957 checadas**, **85 empleados**, periodo 18–24/11/2026, 0 rechazadas, 0 bloqueos, 0 advertencias; con los originales (PATIO `.xls`, OFICINA `.csv`) las filas son idénticas; originales con hash SHA-256 sin cambio. Exportación a carpeta temporal: 957 filas.
+- Decisiones de implementación: fechas de tarjetas solo `AAAAMMDD`/`AAAA-MM-DD` (V1 aceptaba además DD/MM y MM/DD en silencio); texto del canónico `AAAA-MM-DD HH:MM[:SS]` o `DD/MM/AAAA HH:MM[:SS]`; una fila de tarjeta con una hora ilegible se rechaza completa; con varios periodos de pago en un archivo se toma el rango que los une; sin periodo declarado, cada rango derivado debe caber en el más amplio (conservador); sugerencia de reloj por palabra del nombre (OFICINA, PATIO, si no PLANTA; V1 además distingue `CEDIS`, no se adoptó por el brief).
+- Brechas abiertas: `.xls` solo probado con libro simulado en las pruebas (sin escritor de `.xls`) y con el original real en la verificación manual; NGTeco tabular sin muestra (se rechaza como no reconocido); períodos de 12 horas con «a. m.» del canónico no se interpretan (se rechazan).
+
 ## Siguiente paso
-E1-T8, E1-T9 y E1-T10 (en `e1-motor-jornada.md`), después T1.
+T3 (pantalla de selección múltiple, claro/oscuro y registro en la ventana principal).
