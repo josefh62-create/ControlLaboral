@@ -35,6 +35,8 @@ Rutas: todas delegadas (disparador: 2+ archivos no triviales + lectura de prepar
 - [x] T5 — Extra semanal y tramos: `criterios_extra.py` (Protocol + registro; `semanal_con_acuerdo`, asignación a excesos más recientes, remanente + HO03), `tramos_extra.py` (doble hasta tope art. 66, resto triple; 4 h/día, 4 días/semana, 12 h/día; exceso legal; `extra_pendiente_clasificacion`). Casos: P-01–P-17, P-35, P-38, P-46, P-47 y ejemplos plan §5.2.
 - [x] T6 — Alertas, alimentos e invariantes: `alertas.py` (AL01–AL14 + clave de deduplicación), `alimentos.py` (regla configurable por empresa y vigencia), `invariantes.py` (plan §5.4). Casos: P-28, P-48 (clave), AL01–AL14.
 - [x] T7 — Composición: `motor_jornada.py` (`calcular_semana`, `estado` calculado/provisional, versiones usadas, huella de entrada SHA-256 canónica), semana de transición P-34, pruebas de propiedades con semillas fijas (permutación P-32, duplicados P-31, sin minutos duplicados ni negativos), caso multi-empresa extremo a extremo. Casos reales de vigilantes (propietario, 28/11/2026): turnos fijos de 12 h, 4 turnos y 3 días de descanso por semana (48 h), de día y de noche, en AEI y CATAB; comida computable por art. 64 cuando no pueden salir del lugar; esperado 2027–2030: 2/4/6/8 h de extra semanal; noche 2030 → 1 h fuera de distribución art. 66 (pendiente, Q-G). La rotación día/noche podría llegar en 2027: hoy se cubre con asignación de horario por vigencia.
+- [x] T8 — AL01 solo semanal (propietario, 28/11/2026): quitar el aviso diario; conservar el semanal.
+- [x] T9 — Emparejar dentro del día lógico (propietario, 02/12/2026): una checada única en una fecha es omisión (`impar`), nunca se empareja con la de otro día. Evidencia del defecto: 07 16:52 → 08 08:06 se contaba como 15 h 14 min. Sentido declarado en ambas checadas: se conserva el emparejamiento entre días.
 
 ## Criterios de aceptación (doc 03 §13, E1)
 - [x] P-01…P-50 en su parte pura pasan; los de nivel servicio quedan anotados como diferidos a E3/E4 con su razón (matriz en `tests/dominio/test_matriz_p.py`; diferidos: P-37, P-42, P-44; parciales: P-43, P-48).
@@ -111,6 +113,11 @@ Rutas: todas delegadas (disparador: 2+ archivos no triviales + lectura de prepar
   - **Q-Q resuelta** (solo documentación): V2 opera desde el 01/01/2027 (Q07), por lo que no se necesitan valores del art. 68 ni del total diario de 12 h anteriores al 01/05/2026; toda semana previa sigue siendo provisional + AL12 como hoy. La semana de transición 28/12/2026–03/01/2027 no se ve afectada (sus días de diciembre son posteriores a la reforma del 01/05/2026).
   - AL01 sin cambios (pregunta abierta).
   - Verificación: `pytest -q -W error`: **1 200 passed, 2 skipped** (sin xfail); V1 `git status --short` igual a la base.
+
+- 2026-12-02 (T8 y T9, TDD con RED observado → GREEN, rama `feat/e1-composicion`):
+  - **T8** (`874d1f4`): AL01 solo semanal [tope − anticipación, tope]; se eliminó el aviso diario y el código que solo lo servía (`ambito`/`dia_logico` de `evaluar_proximidad_limite_ordinario`); catálogo, ayuda y plan §4.4 actualizados. RED: 5 pruebas fallan sin el cambio.
+  - **T9** (`94d6e97`): `emparejar(marcadas, versiones, dia_logico=None)` con `dia_logico_de_checada(horarios)` desde `calcular_semana`. Sin sentido declarado en ambas, una checada solo cierra una abierta del mismo día lógico; si cambia el día lógico, la abierta es `impar`. Sentido declarado (entrada→salida) conserva el cruce, acotado por `INTERVALO_MAX_S`. Consecuencia aceptada: sin horario nocturno, una checada tras la medianoche queda `impar`. RED: 6 pruebas nuevas fallan; 2 pruebas previas adaptadas (`test_intervalo_mas_largo_que_el_maximo…`, `test_b1_falta_de_salida…`). Doc: plan §5.1-4 y doc 03 §8.2 paso 3.
+  - Verificación: `pytest -q -W error`: **1 211 passed, 2 skipped**; V1 `git status --short` igual a la base.
 
 ## Siguiente paso
 1. Push de `feat/e1-composicion` y PR E1-7 (base `feat/e1-alertas`, PR #12).
