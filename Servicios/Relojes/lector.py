@@ -46,15 +46,15 @@ def leer_hojas(ruta):
         return _leer_xls(ruta)
     if cabecera.lstrip().startswith(b"<"):
         raise ErrorLectura(
-            "El archivo contiene HTML o XML y no es un libro de Excel real. Abralo en Excel "
+            "El archivo contiene HTML o XML y no es un libro de Excel real. Ábralo en Excel "
             "y guardelo como .xlsx o .csv.")
     ext = ruta.suffix.lower()
     if ext == ".csv":
         return [_leer_csv(ruta)]
     if ext in (".xlsx", ".xlsm", ".xls"):
-        raise ErrorLectura("El archivo no es un libro de Excel valido (su contenido es texto "
-                           "o esta corrupto).")
-    raise ErrorLectura(f"Tipo de archivo no soportado: '{ext or 'sin extension'}'. "
+        raise ErrorLectura("El archivo no es un libro de Excel válido (su contenido es texto "
+                           "o está corrupto).")
+    raise ErrorLectura(f"Tipo de archivo no soportado: '{ext or 'sin extensión'}'. "
                        "Use .xlsx, .xls o .csv.")
 
 
@@ -111,7 +111,7 @@ def _leer_xls(ruta):
     try:
         libro = xlrd.open_workbook(file_contents=ruta.read_bytes())
     except Exception as e:
-        raise ErrorLectura("No se pudo leer el archivo como libro de Excel (.xls), esta "
+        raise ErrorLectura("No se pudo leer el archivo como libro de Excel (.xls), está "
                            f"corrupto o ilegible: {e}") from e
     try:
         hojas = []
@@ -135,7 +135,7 @@ def _leer_csv(ruta):
         except UnicodeDecodeError:
             continue
     else:
-        raise ErrorLectura("No se pudo leer el CSV: la codificacion no es UTF-8 ni "
+        raise ErrorLectura("No se pudo leer el CSV: la codificación no es UTF-8 ni "
                            "Windows-1252.")
     lineas = [ln for ln in texto.splitlines() if ln.strip()][:20]
     delim = ";" if sum(ln.count(";") for ln in lineas) > sum(ln.count(",") for ln in lineas) \

@@ -129,6 +129,6 @@ Rutas: todas delegadas (disparador: 2+ archivos no triviales + lectura de prepar
   - RED T11: sin las vistas, 13 de 13 pruebas nuevas fallan (`tests/dominio/test_acumuladores_independientes.py`: solo festivo, solo descanso, ambos, turno nocturno que cruza a festivo, permutación, números de T10 sin cambio, invariante). GREEN: `pytest -q -W error`: **1 248 passed, 1 skipped** (la base de esta rama al iniciar T11 fue 1 235 passed, 1 skipped: el segundo skip previo ya no se omite). V1 `git status --short` igual a la base del propietario.
 
 ## Siguiente paso
-1. Push de `feat/e1-composicion` y PR E1-7 (base `feat/e1-alertas`, PR #12): decisión del propietario.
-2. E3a (`odd/tasks/e3a-conversion-relojes.md`), en curso en `feat/e3a-conversion-relojes`.
+1. PR E1-7 abierto: #13 (base `feat/e1-alertas`, PR #12); pendiente de revisión y fusión del propietario.
+2. E3a (`odd/tasks/e3a-conversion-relojes.md`): PR #14, #15 y #16 abiertos.
 3. Validar con el asesor laboral las reglas de tiempo extra, incluidas Q-O y T10.

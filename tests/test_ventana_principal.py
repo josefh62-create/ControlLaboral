@@ -34,9 +34,10 @@ def test_estructura_de_la_vista(ventana):
     assert vista.ui.qstwPaginas.count() == 1
 
 
-def test_modulos_disponibles_vacio(ventana):
+def test_modulos_disponibles_registrados(ventana):
     vista, controlador = ventana
-    assert controlador.modulos_disponibles == {}
+    assert list(controlador.modulos_disponibles) == ["conversion_relojes"]
+    assert callable(controlador.modulos_disponibles["conversion_relojes"]["crear"])
 
 
 def test_boton_tema_alterna(ventana, app):
@@ -57,11 +58,11 @@ def test_boton_salir_cierra(ventana):
     assert not vista.isVisible()
 
 
-def test_sidebar_vacio_y_sin_botones_creados_en_codigo(ventana):
+def test_sidebar_con_botones_definidos_en_el_ui_y_ninguno_creado_en_codigo(ventana):
     vista, controlador = ventana
-    assert vista._sidebar_botones == {}
-    assert controlador.modulos_disponibles == {}
-    esperados = {"qbtnTema", "qbtnSalir"}
+    assert vista._sidebar_botones == {vista.ui.qbtnConversionRelojes: "conversion_relojes"}
+    assert vista.ui.qbtnConversionRelojes.isCheckable()
+    esperados = {"qbtnTema", "qbtnSalir", "qbtnConversionRelojes"}
     nombres = {b.objectName() for b in vista.findChildren(QPushButton)}
     assert nombres == esperados
 

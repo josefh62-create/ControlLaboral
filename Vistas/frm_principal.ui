@@ -39,6 +39,13 @@
           <property name="rightMargin"><number>0</number></property>
           <property name="bottomMargin"><number>0</number></property>
           <property name="spacing"><number>8</number></property>
+          <item>
+           <widget class="QPushButton" name="qbtnConversionRelojes">
+            <property name="text"><string>Consolidar relojes</string></property>
+            <property name="toolTip"><string>Unir los reportes de varios relojes en un solo archivo Genérico</string></property>
+            <property name="checkable"><bool>true</bool></property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

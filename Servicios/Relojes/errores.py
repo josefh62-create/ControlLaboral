@@ -20,7 +20,7 @@ class FormatoAmbiguo(ErrorReloj):
     def __init__(self, candidatos):
         self.candidatos = tuple(candidatos)
         lista = "; ".join(f"{c.formato} (hoja '{c.hoja}')" for c in self.candidatos)
-        super().__init__(f"El archivo coincide con mas de un formato: {lista}. "
+        super().__init__(f"El archivo coincide con más de un formato: {lista}. "
                          "Elija el formato que corresponde.")
 
 
