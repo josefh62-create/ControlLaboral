@@ -12,7 +12,8 @@ cambia algo que el calculo posterior necesita saber:
 
 Cada segmento queda con: clase (dentro de horario / exceso diario / sin clasificar), banda
 (diurna/nocturna), semana laboral, etiquetas de dia (domingo, descanso obligatorio, descanso
-semanal trabajado: solo etiquetas, jamas tiempo extra, P-29) y su estado de T3 sin tocar
+semanal trabajado: etiquetas; esta etapa no decide la extra, P-29. Desde T10 `criterios_extra` toma de ellas
+el descanso semanal/obligatorio trabajado como extra de categoria aparte) y su estado de T3 sin tocar
 (`pendiente` sigue pendiente). La jornada diurna/nocturna/mixta se clasifica por dia logico con
 `regimenes.clasificar_jornada` (P-26, P-27).
 

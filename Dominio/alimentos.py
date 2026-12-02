@@ -2,7 +2,8 @@
 """Derecho a alimentos por tiempo extra (plan 4.5 «Alimentos por tiempo extra», Q11; doc. 03 8.2 paso 13).
 
 Por dia logico se marca a que comidas (desayuno, almuerzo, cena) tiene derecho el trabajador, SOLO si ese
-dia genero tiempo extra confirmado (doble, triple o pendiente de clasificacion art. 66; el tiempo neutro
+dia genero tiempo extra confirmado (doble, triple o pendiente de clasificacion art. 66, o la categoria
+`extra_descanso_festivo` por descanso semanal/obligatorio trabajado, T10; el tiempo neutro
 `tiempo_pendiente_de_clasificar` no cuenta: no se sabe si es extra). Las reglas son politica patronal
 (`ORIGEN_PATRONAL`), por empresa y con vigencia, resueltas con `resolver_vigente` por el dia logico
 (precedencia empresa > general). Tres condiciones opcionales por comida, todas en segundos:
@@ -24,10 +25,10 @@ from Dominio.horarios import _ERRORES_DE_CONFIGURACION, _motivo_de
 from Dominio.modelos import ORIGEN_PATRONAL
 from Dominio.normatividad import FaltaParametro, resolver_vigente
 from Dominio.tiempo import instante_local
-from Dominio.tramos_extra import CAT_DOBLE, CAT_PENDIENTE, CAT_TRIPLE
+from Dominio.tramos_extra import CAT_DESCANSO_TRABAJADO, CAT_DOBLE, CAT_PENDIENTE, CAT_TRIPLE
 
 COMIDAS = ("desayuno", "almuerzo", "cena")
-_EXTRA = frozenset({CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE})
+_EXTRA = frozenset({CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE, CAT_DESCANSO_TRABAJADO})
 
 
 def clave_extra_min(comida: str) -> str:

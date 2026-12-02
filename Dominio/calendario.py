@@ -171,7 +171,12 @@ def calendario_siguiente_pendiente(fecha_referencia: date, calendarios) -> bool:
 
 @dataclass(frozen=True)
 class ClasificacionDia:
-    """Etiquetas de un dia. No contiene tiempo extra: trabajar en domingo o descanso no lo implica (P-29)."""
+    """Etiquetas de un dia; no calcula tiempo extra (P-29).
+
+    Decision del propietario (02/12/2026; arts. 73 y 75; por validar con el asesor laboral): el tiempo confirmado
+    en un dia con `descanso_semanal_trabajado` (por dia logico) o `descanso_obligatorio_trabajado` (por fecha
+    real) SI es extra, de una categoria aparte que decide `criterios_extra`/`tramos_extra` (no consume el art. 66).
+    El domingo comun, el dia de empresa y los dias no programados siguen siendo solo etiquetas."""
 
     fecha: date
     base: str  # programado | descanso_semanal | no_programado (HO05)

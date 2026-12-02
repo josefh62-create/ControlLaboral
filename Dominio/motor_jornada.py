@@ -14,6 +14,9 @@ el sistema de archivos ni el reloj: todo entra en `EntradaSemana`.
 - Cada resultado trae las versiones de parametros usadas (las vigentes en las fechas de la semana; las patronales
   solo de las empresas involucradas) y la huella SHA-256 canonica de la entrada (independiente del orden).
   La `version` de cada alerta es el digest de esas reglas: recalcular con las mismas reglas da las mismas claves.
+- Descanso semanal / obligatorio trabajado (decision del propietario, 02/12/2026; arts. 73 y 75; por validar con el
+  asesor laboral): categoria de extra aparte (`extra_descanso_festivo`). AL01 NO lo suma contra el tope ordinario y
+  AL11 SI lo incluye en la extra semanal; `extra_s` conserva el sentido del art. 66.
 - AL01 (solo semanal, decision del propietario 28/11/2026), AL11 (extra semanal contra el umbral patronal por empresa; sin umbral no se evalua),
   AL08 (racha de dias, incluida la de semanas previas que aporte quien llama) y AL13 (menores, si se entrega la
   fecha de nacimiento) se evaluan aqui con los evaluadores puros de `alertas.py`.
@@ -54,6 +57,7 @@ from Dominio.regimenes import MAX_FIN_DEL_DIA_S, Infraccion, TrabajoMenorProhibi
 from Dominio.segmentacion import ResultadoSegmentacion, segmentar
 from Dominio.tiempo import instante_local
 from Dominio.tramos_extra import (
+    CAT_DESCANSO_TRABAJADO,
     CAT_DOBLE,
     CAT_PENDIENTE,
     CAT_TRIPLE,
@@ -169,6 +173,11 @@ class ResultadoSemana:
         return self.extra.por_clasificar_s
 
     @property
+    def descanso_trabajado_s(self) -> int:
+        """Extra por descanso semanal/obligatorio trabajado: categoria aparte, no incluida en `extra_s`."""
+        return self.extra.descanso_trabajado_s
+
+    @property
     def confirmado_s(self) -> int:
         return self.extra.confirmado_s
 
@@ -275,12 +284,14 @@ def _alertas_de_limites(entrada: EntradaSemana, principal: ResultadoExtra, ctx, 
     topes, _ = _topes_semanales(entrada.versiones, entrada.semana)
     if topes is not None and topes[0] == topes[1]:  # sin un solo tope (transicion) no hay limite que avisar
         anticipacion = _anticipacion_s(entrada.versiones, entrada.semana.hasta - _UN_DIA, entrada.empresa, motivos)
-        aviso = evaluar_proximidad_limite_ordinario(principal.confirmado_s, topes[0], anticipacion, ctx)
+        ordinario_semanal = principal.confirmado_s - principal.descanso_trabajado_s  # el descanso trabajado no cuenta
+        aviso = evaluar_proximidad_limite_ordinario(ordinario_semanal, topes[0], anticipacion, ctx)
         alertas += [aviso] if aviso else []
-    extras = [c.segmento.fecha_real for c in principal.segmentos if c.categoria in (CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE)]
+    categorias_extra = (CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE, CAT_DESCANSO_TRABAJADO)  # AL11: toda la extra semanal
+    extras = [c.segmento.fecha_real for c in principal.segmentos if c.categoria in categorias_extra]
     if extras:
         umbral = _umbral_extra_semanal(entrada.versiones, max(extras), entrada.empresa, motivos)
-        aviso = evaluar_umbral_interno(principal.extra_s, umbral, ctx, sujeto=SUJETO_EXTRA_SEMANAL)
+        aviso = evaluar_umbral_interno(principal.extra_total_s, umbral, ctx, sujeto=SUJETO_EXTRA_SEMANAL)
         alertas += [aviso] if aviso else []
     return alertas
 

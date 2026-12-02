@@ -7,8 +7,8 @@ motor (T7) decide si una violacion es un error de programacion visible. Nada aqu
 Sobre `ResultadoExtra` (T5):
 - ningun total negativo (por dia ni por categoria);
 - ningun minuto duplicado: ni entre segmentos confirmados ni entre confirmado y no confirmado;
-- categorias excluyentes: ordinario, doble, triple, pendiente art. 66 y la neutra
-  `tiempo_pendiente_de_clasificar`; su suma por dia coincide con los segmentos y por tanto con el tiempo
+- categorias excluyentes: ordinario, doble, triple, pendiente art. 66, `extra_descanso_festivo` (descanso
+  semanal/obligatorio trabajado, T10) y la neutra `tiempo_pendiente_de_clasificar`; su suma por dia coincide con los segmentos y por tanto con el tiempo
   efectivo confirmado. Las etiquetas (exceso legal, domingo...) no se suman otra vez;
 - todo pendiente lleva su motivo (no se declara cero lo desconocido) y motivos implican provisional;
 - el aviso informativo del art. 61 existe si y solo si algun dia excede su tope, y nunca es alerta ni aviso
@@ -23,6 +23,7 @@ from dataclasses import dataclass
 
 from Dominio.tramos_extra import (
     AVISO_INFO_TOPE_ART61_COMPENSADO,
+    CAT_DESCANSO_TRABAJADO,
     CAT_DOBLE,
     CAT_ORDINARIO,
     CAT_PENDIENTE,
@@ -40,10 +41,10 @@ INV_AVISO_INFORMATIVO = "aviso_informativo"
 INV_PRESENCIA = "presencia"
 INV_ORDEN = "independencia_de_orden"
 
-_CATEGORIAS = (CAT_ORDINARIO, CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE, CAT_POR_CLASIFICAR)
+_CATEGORIAS = (CAT_ORDINARIO, CAT_DOBLE, CAT_TRIPLE, CAT_PENDIENTE, CAT_POR_CLASIFICAR, CAT_DESCANSO_TRABAJADO)
 _CAMPO_DE_DIA = {
     CAT_ORDINARIO: "ordinario_s", CAT_DOBLE: "doble_s", CAT_TRIPLE: "triple_s",
-    CAT_PENDIENTE: "pendiente_s", CAT_POR_CLASIFICAR: "por_clasificar_s",
+    CAT_PENDIENTE: "pendiente_s", CAT_POR_CLASIFICAR: "por_clasificar_s", CAT_DESCANSO_TRABAJADO: "descanso_trabajado_s",
 }
 
 

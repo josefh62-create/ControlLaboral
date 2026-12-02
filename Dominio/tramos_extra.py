@@ -19,6 +19,13 @@ extra, en orden cronologico:
   `exceso_legal` (tiempo integro, alerta independiente);
 - cada limite se evalua por separado y produce su propio aviso/alerta (NL06).
 
+Descanso semanal / obligatorio trabajado (decision del propietario, 02/12/2026; LFT arts. 73 y 75; por validar
+con el asesor laboral): el criterio ya lo entrega separado (`DESCANSO_TRABAJADO`) y aqui es la categoria
+`extra_descanso_festivo`. No consume el tope diario ni los dias por semana del art. 66, no se parte en
+doble/triple, no entra al tope art. 66 semanal ni al art. 68 y por tanto no genera AL03-AL06. Conserva la
+autorizacion (RE03). El total diario de 12 h (art. 68, AL07) sigue midiendo TODO el tiempo fisico del dia: el
+`exceso_legal` es una etiqueta y esos minutos no cambian de categoria.
+
 Todo valor sale de `resolver_vigente` en la fecha trabajada del segmento (P-36, P-40): nada legal vive
 aqui. Un parametro faltante o ambiguo nunca lanza: la parte afectada queda pendiente o sin evaluar y el
 resultado `provisional` con AL12 (los avisos de limites cuyo valor falta simplemente no se emiten).
@@ -35,7 +42,7 @@ from datetime import date
 
 from Dominio import normatividad as n
 from Dominio.calendario import AL12
-from Dominio.criterios_extra import EXTRA, ORDINARIO, PENDIENTE, AsignacionSemana
+from Dominio.criterios_extra import DESCANSO_TRABAJADO, EXTRA, ORDINARIO, PENDIENTE, AsignacionSemana
 from Dominio.horarios import _ERRORES_DE_CONFIGURACION, _motivo_de
 from Dominio.modelos import ORIGEN_PATRONAL, Vigencia
 from Dominio.normatividad import ALERTA_POR_LIMITE, FaltaParametro, resolver_vigente
@@ -49,6 +56,7 @@ CAT_DOBLE = "extra_doble"
 CAT_TRIPLE = "extra_triple"
 CAT_PENDIENTE = "extra_pendiente_clasificacion"  # extra cierta, pero fuera de la distribucion art. 66
 CAT_POR_CLASIFICAR = "tiempo_pendiente_de_clasificar"  # neutra: no se sabe si es ordinario o extra
+CAT_DESCANSO_TRABAJADO = "extra_descanso_festivo"  # extra por descanso semanal/obligatorio trabajado, fuera del art. 66
 
 # Etiquetas adicionales (no se suman otra vez, plan 5.4).
 ETQ_EXCESO_LEGAL = "exceso_legal"
@@ -111,10 +119,14 @@ class DiaExtra:
     exceso_legal_s: int
     excede_tope_art61: bool
     por_clasificar_s: int = 0
+    descanso_trabajado_s: int = 0  # extra por descanso/festivo trabajado: aparte de doble/triple/pendiente art. 66
 
     @property
     def total_s(self) -> int:
-        return self.ordinario_s + self.doble_s + self.triple_s + self.pendiente_s + self.por_clasificar_s
+        return (
+            self.ordinario_s + self.doble_s + self.triple_s + self.pendiente_s + self.por_clasificar_s
+            + self.descanso_trabajado_s
+        )
 
 
 @dataclass(frozen=True)
@@ -143,13 +155,23 @@ class ResultadoExtra:
 
     @property
     def extra_s(self) -> int:
+        """Extra del art. 66 (doble + triple + pendiente de clasificacion); NO incluye el descanso trabajado."""
         return self.total_s(CAT_DOBLE) + self.total_s(CAT_TRIPLE) + self.total_s(CAT_PENDIENTE)
+
+    @property
+    def descanso_trabajado_s(self) -> int:
+        return self.total_s(CAT_DESCANSO_TRABAJADO)
+
+    @property
+    def extra_total_s(self) -> int:
+        """Toda la extra confirmada: art. 66 mas la categoria aparte de descanso/festivo trabajado."""
+        return self.extra_s + self.descanso_trabajado_s
 
 
 @dataclass(frozen=True)
 class _Trozo:
     segmento: Segmento
-    base: str  # ORDINARIO | EXTRA | PENDIENTE (lo que dijo el criterio)
+    base: str  # ORDINARIO | EXTRA | PENDIENTE | DESCANSO_TRABAJADO (lo que dijo el criterio)
     motivo: str | None = None
     autorizacion: str | None = None
     etiquetas: frozenset[str] = frozenset()
@@ -194,7 +216,7 @@ def _etiquetar_autorizacion(trozos: list[_Trozo], autorizaciones) -> list[_Trozo
     cortes = sorted({x for a in autorizaciones for x in (a.intervalo.inicio, a.intervalo.fin)})
     resultado = []
     for trozo in trozos:
-        if trozo.base != EXTRA:
+        if trozo.base not in (EXTRA, DESCANSO_TRABAJADO):
             resultado.append(trozo)
             continue
         for parte in _cortar(trozo, cortes):
@@ -249,7 +271,7 @@ def _repartir(trozos: list[_Trozo], topes: _Topes, avisos: set[str]) -> list[Seg
         seg = trozo.segmento
         inicio, fin = seg.intervalo.inicio, seg.intervalo.fin
         if trozo.base != EXTRA:
-            categoria = CAT_ORDINARIO if trozo.base == ORDINARIO else CAT_POR_CLASIFICAR
+            categoria = {ORDINARIO: CAT_ORDINARIO, DESCANSO_TRABAJADO: CAT_DESCANSO_TRABAJADO}.get(trozo.base, CAT_POR_CLASIFICAR)
             salida.append(_clasificado(trozo, inicio, fin, categoria, trozo.motivo))
             continue
         fecha, dia = seg.fecha_real, seg.dia_logico
@@ -356,7 +378,7 @@ def _resumen_por_dia(clasificados, jornadas, versiones, motivos: set[str]) -> tu
         legal = sum(c.segmento.intervalo.duracion for c in por_dia[dia] if ETQ_EXCESO_LEGAL in c.etiquetas)
         dias.append(DiaExtra(
             dia, tipo, tope, ordinario, suma(CAT_DOBLE), suma(CAT_TRIPLE), suma(CAT_PENDIENTE), legal,
-            tope is not None and ordinario > tope, suma(CAT_POR_CLASIFICAR),
+            tope is not None and ordinario > tope, suma(CAT_POR_CLASIFICAR), suma(CAT_DESCANSO_TRABAJADO),
         ))
     return tuple(dias)
 

@@ -14,7 +14,14 @@ de parametro, sin tocar el resto (plan 5.2-4). Hoy existe `semanal_con_acuerdo`:
    la semana, en orden cronologico inverso, con la alerta AL15. El tiempo nunca se pierde ni se bloquea.
    Q-O (28/11/2026): ese remanente se reparte turno por turno hacia atras sin pasar el tope diario del art. 66 ni
    sus dias por semana (`resolver_vigente`); lo que no cabe va al final y `tramos_extra` lo marca pendiente + AL05.
-3. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo, semana sin resolver) NO se inventa. La
+3. Descanso semanal y descanso obligatorio trabajados (decision del propietario, 02/12/2026; LFT arts. 73 y 75;
+   por validar con el asesor laboral): TODO el tiempo confirmado con la etiqueta `descanso_semanal_trabajado`
+   (por dia logico) o `descanso_obligatorio_trabajado` (por fecha real) se separa ANTES de sumar contra el tope
+   semanal y de repartir la extra: es la pieza `DESCANSO_TRABAJADO` (categoria propia de extra). No cuenta para
+   el tope ordinario, no compensa faltantes, no consume limites del art. 66 y no se parte en doble/triple.
+   Queda resuelta tambien en la semana de transicion y cuando el tope semanal no se puede resolver. El dia de
+   empresa, el domingo comun y los dias no programados NO entran: siguen como antes.
+4. Lo que el criterio no puede decidir (tope semanal faltante, ambiguo, semana sin resolver) NO se inventa. La
    semana de transicion (el tope cambia dentro de la semana, P-34) se trata segun la politica versionada
    `POLITICA_SEMANA_TRANSICION` (Q-F): acotada (tope menor = extra posible, sobre el tope mayor = segura, franja
    intermedia pendiente) o pendiente total; sin politica o con un valor desconocido, pendiente total. Lo pendiente
@@ -43,6 +50,10 @@ CODIGO_SEMANAL_CON_ACUERDO = "semanal_con_acuerdo"
 ORDINARIO = "ordinario"
 EXTRA = "extra"  # extra asignada: `tramos_extra` la reparte en doble/triple
 PENDIENTE = "pendiente_clasificacion"  # el criterio no pudo decidirla: se conserva y se alerta
+DESCANSO_TRABAJADO = "descanso_trabajado"  # descanso semanal / obligatorio trabajado: extra de categoria propia
+
+# Etiquetas de `clasificar_dia` que lo vuelven DESCANSO_TRABAJADO (no incluye dia de empresa ni domingo comun).
+ETIQUETAS_DESCANSO_TRABAJADO = frozenset({"descanso_semanal_trabajado", "descanso_obligatorio_trabajado"})
 
 # De donde sale una pieza de extra.
 ORIGEN_EXCESO = "exceso_diario"
@@ -94,6 +105,10 @@ class AsignacionSemana:
     @property
     def pendiente_s(self) -> int:
         return self.total_s(PENDIENTE)
+
+    @property
+    def descanso_trabajado_s(self) -> int:
+        return self.total_s(DESCANSO_TRABAJADO)
 
 
 @runtime_checkable
@@ -268,7 +283,9 @@ class SemanalConAcuerdo:
 
     def asignar(self, segmentos, jornadas, versiones, semana) -> AsignacionSemana:
         ordenados = sorted(segmentos, key=_clave_segmento)
-        confirmados = [s for s in ordenados if s.estado == CONFIRMADO]
+        todos_confirmados = [s for s in ordenados if s.estado == CONFIRMADO]
+        confirmados = [s for s in todos_confirmados if not s.etiquetas & ETIQUETAS_DESCANSO_TRABAJADO]
+        descanso = [PiezaAsignada(s, DESCANSO_TRABAJADO) for s in todos_confirmados if s.etiquetas & ETIQUETAS_DESCANSO_TRABAJADO]
         no_confirmados = tuple(s for s in ordenados if s.estado != CONFIRMADO)
         motivos = {m for s in ordenados for m in s.motivos}
         topes, motivo = _topes_semanales(versiones, semana)
@@ -294,6 +311,7 @@ class SemanalConAcuerdo:
                 banda = max(0, total - menor) - max(0, total - mayor)
                 piezas = _pendiente_los_primeros(piezas, banda, MOTIVO_TRANSICION)
             tope = mayor if menor == mayor else None
+        piezas = sorted([*piezas, *descanso], key=lambda p: (p.segmento.intervalo.inicio, p.segmento.intervalo.fin))
         if motivos:
             alertas.add(AL12)
         return AsignacionSemana(
