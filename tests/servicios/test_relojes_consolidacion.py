@@ -325,3 +325,13 @@ def test_falla_al_guardar_no_deja_temporales_ni_toca_destino(tmp_path, monkeypat
 
 def test_modulo_expone_dataclasses_publicas():
     assert hasattr(consolidacion, "Consolidado") and hasattr(consolidacion, "Problema")
+
+
+def test_entrada_con_hoja_explicita_resuelve_mismo_formato_en_dos_hojas(tmp_path):
+    p = tmp_path / "dos.xlsx"
+    f = filas_fichaje([("1", "A", "11/18/2026", "08:00:00")])
+    escribir_xlsx(p, {"Uno": f, "Dos": f})
+    sin_hoja = consolidar([EntradaArchivo(p, "X")])
+    assert [b.codigo for b in sin_hoja.bloqueos] == ["AMBIGUO"]
+    con_hoja = consolidar([EntradaArchivo(p, "X", hoja="Dos")])
+    assert con_hoja.bloqueos == [] and con_hoja.informes[0].hoja == "Dos"

@@ -27,6 +27,7 @@ class EntradaArchivo:
     ruta: Path
     reloj: str
     formato: str | None = None   # explicito (resuelve una ambiguedad)
+    hoja: str | None = None      # explicita (mismo formato en dos hojas)
 
     def __post_init__(self):
         object.__setattr__(self, "ruta", Path(self.ruta))
@@ -96,7 +97,7 @@ def normalizar(texto):
 def _leer(entrada, informe, bloqueos, conversiones):
     try:
         informe.sha256 = lector.hash_archivo(entrada.ruta)
-        res = conversion.convertir_archivo(entrada.ruta, entrada.formato)
+        res = conversion.convertir_archivo(entrada.ruta, entrada.formato, entrada.hoja)
     except FormatoAmbiguo as e:
         informe.error = str(e)
         bloqueos.append(Problema("AMBIGUO", str(e), informe.archivo))
