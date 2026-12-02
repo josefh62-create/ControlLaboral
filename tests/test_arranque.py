@@ -12,5 +12,5 @@ def test_arranque_construye_ventana_sin_exec(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     vista, controlador = main.construir_ventana(app)
     assert (tmp_path / "datos" / "controllaboral.db").is_file()
-    assert controlador.modulos_disponibles == {}
+    assert list(controlador.modulos_disponibles) == ["conversion_relojes"]
     vista.close()

@@ -29,3 +29,74 @@ QLabel#qlblBienvenida {
     font-size: 22px;
     font-weight: 700;
 }
+
+/* ---- Pantallas de modulo (E3a: Consolidar relojes) ---- */
+QLabel#qlblTituloPagina {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+QPushButton[tipo="primario"] {
+    font-weight: 700;
+    padding: 6px 18px;
+}
+
+QGroupBox {
+    border-radius: 8px;
+    margin-top: 0;
+    padding: 30px 10px 8px 10px;
+    font-weight: 700;
+}
+
+QGroupBox::title {
+    subcontrol-origin: padding;
+    subcontrol-position: top left;
+    left: 12px;
+    top: 8px;
+}
+
+QLabel#qlblChecadasValor, QLabel#qlblEmpleadosValor, QLabel#qlblPeriodoValor {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QLineEdit {
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 20px;
+}
+
+QComboBox {
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+QTableWidget, QListWidget {
+    border-radius: 6px;
+}
+
+QHeaderView::section {
+    padding: 5px 8px;
+    font-weight: 700;
+    border: none;
+}
+
+QTableWidget::item { padding: 3px 6px; }
+QListWidget::item { padding: 4px 6px; }
+
+QLabel[estado="error"], QLabel[estado="advertencia"], QLabel[estado="correcto"] {
+    font-weight: 700;
+}
+
+QCheckBox { spacing: 8px; }
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+QScrollBar:vertical { width: 12px; margin: 0; }
+QScrollBar:horizontal { height: 12px; margin: 0; }
+QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; margin: 1px; }
+QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; margin: 1px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }

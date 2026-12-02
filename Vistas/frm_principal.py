@@ -50,6 +50,12 @@ class Ui_frmPrincipal(object):
         self.layoutModulos.setSpacing(8)
         self.layoutModulos.setObjectName(u"layoutModulos")
         self.layoutModulos.setContentsMargins(0, 0, 0, 0)
+        self.qbtnConversionRelojes = QPushButton(self.qfrmModulos)
+        self.qbtnConversionRelojes.setObjectName(u"qbtnConversionRelojes")
+        self.qbtnConversionRelojes.setCheckable(True)
+
+        self.layoutModulos.addWidget(self.qbtnConversionRelojes)
+
 
         self.layoutSidebar.addWidget(self.qfrmModulos)
 
@@ -115,6 +121,10 @@ class Ui_frmPrincipal(object):
     def retranslateUi(self, frmPrincipal):
         frmPrincipal.setWindowTitle(QCoreApplication.translate("frmPrincipal", u"ControlLaboral", None))
         self.qlblTitulo.setText(QCoreApplication.translate("frmPrincipal", u"ControlLaboral", None))
+        self.qbtnConversionRelojes.setText(QCoreApplication.translate("frmPrincipal", u"Consolidar relojes", None))
+#if QT_CONFIG(tooltip)
+        self.qbtnConversionRelojes.setToolTip(QCoreApplication.translate("frmPrincipal", u"Unir los reportes de varios relojes en un solo archivo Gen\u00e9rico", None))
+#endif // QT_CONFIG(tooltip)
         self.qbtnTema.setText(QCoreApplication.translate("frmPrincipal", u"Tema claro/oscuro", None))
 #if QT_CONFIG(tooltip)
         self.qbtnTema.setToolTip(QCoreApplication.translate("frmPrincipal", u"Alternar entre tema claro y oscuro", None))

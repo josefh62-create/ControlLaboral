@@ -18,3 +18,58 @@ QPushButton:checked  { background-color: #26396B; color: #BFD3FF; border-color: 
 QPushButton:disabled { background-color: #202637; color: #6F7A94; border-color: #2D3550; }
 QPushButton[tipo="peligro"]       { color: #FF8A80; border-color: #8A3D38; }
 QPushButton[tipo="peligro"]:hover { background-color: #3A2428; border-color: #D2635A; }
+
+/* ---- Pantallas de modulo (E3a: Consolidar relojes) ---- */
+QLabel#qlblTituloPagina { color: #7FA6FF; }
+QFrame#qfrmEncabezado, QFrame#qfrmFilaIntermedia, QFrame#qfrmFilaInferior,
+QFrame#qfrmAccionFinal, QFrame#qfrmAccionesArchivos, QFrame#qfrmBloqueos,
+QFrame#qfrmAdvertencias { background: transparent; }
+
+QPushButton[tipo="primario"]          { background-color: #3B6FE0; color: #FFFFFF; border: 1px solid #5B8CFF; }
+QPushButton[tipo="primario"]:hover    { background-color: #4F82F0; }
+QPushButton[tipo="primario"]:pressed  { background-color: #2F5CC4; }
+QPushButton[tipo="primario"]:disabled { background-color: #202637; color: #6F7A94; border-color: #2D3550; }
+
+QGroupBox { background-color: #242B3D; border: 1px solid #343D55; }
+QGroupBox::title { color: #7FA6FF; background: transparent; }
+
+QLineEdit { background-color: #1B2130; color: #E4E9F2; border: 1px solid #3F4A6B; placeholder-text-color: #8791AA; selection-background-color: #3B6FE0; selection-color: #FFFFFF; }
+QLineEdit:focus { border: 2px solid #5B8CFF; }
+QLineEdit:disabled { background-color: #202637; color: #6F7A94; }
+
+QComboBox { background-color: #2B3350; color: #E4E9F2; border: 1px solid #3F4A6B; }
+QComboBox:focus { border-color: #5B8CFF; }
+QComboBox QAbstractItemView { background-color: #2B3350; color: #E4E9F2; selection-background-color: #26396B; selection-color: #FFFFFF; border: 1px solid #3F4A6B; }
+
+QTableWidget, QListWidget { background-color: #1F2536; alternate-background-color: #252C40; color: #E4E9F2; gridline-color: #343D55; border: 1px solid #343D55; selection-background-color: #2F4A8A; selection-color: #FFFFFF; }
+QTableWidget::item:selected, QListWidget::item:selected { background-color: #2F4A8A; color: #FFFFFF; }
+QHeaderView::section { background-color: #2B3350; color: #E4E9F2; border-right: 1px solid #343D55; border-bottom: 1px solid #3F4A6B; }
+QTableCornerButton::section { background-color: #2B3350; border: none; }
+QTableWidget QComboBox { margin: 2px; }
+
+QLabel[estado="error"]       { color: #FF9B92; }
+QLabel[estado="advertencia"] { color: #F5C86A; }
+QLabel[estado="correcto"]    { color: #7ADBA6; }
+QLabel[estado="inactivo"]    { color: #9AA5BD; }
+QListWidget[estado="error"]       { background-color: #3A2428; border: 1px solid #8A3D38; border-left: 5px solid #FF8A80; color: #FFD6D2; }
+QListWidget[estado="advertencia"] { background-color: #3A3220; border: 1px solid #8A7230; border-left: 5px solid #F5C451; color: #FBE7B0; }
+
+QCheckBox { background: transparent; }
+QCheckBox::indicator { border: 1px solid #6F7A94; background-color: #1B2130; }
+QCheckBox::indicator:hover { border-color: #5B8CFF; }
+QCheckBox::indicator:checked {
+    border: 2px solid #5B8CFF;
+    background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #7FA6FF, stop:0.5 #7FA6FF, stop:0.55 #1B2130, stop:1 #1B2130);
+}
+QCheckBox::indicator:disabled { border: 1px solid #3F4A6B; background-color: #202637; }
+QCheckBox::indicator:checked:disabled {
+    border: 2px solid #3F4A6B;
+    background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #6F7A94, stop:0.5 #6F7A94, stop:0.55 #202637, stop:1 #202637);
+}
+QCheckBox:disabled { color: #8791AA; }
+
+QScrollBar:vertical, QScrollBar:horizontal { background-color: transparent; }
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background-color: #3F4A6B; }
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background-color: #5B6A93; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+QAbstractScrollArea::corner { background: transparent; }

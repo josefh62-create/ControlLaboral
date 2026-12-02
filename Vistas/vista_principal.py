@@ -3,7 +3,7 @@
 """Ventana principal: sidebar de modulos y area central con paginas apiladas."""
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QMainWindow, QPushButton
+from PySide6.QtWidgets import QMainWindow, QPushButton, QWidget
 
 from Vistas.frm_principal import Ui_frmPrincipal
 
@@ -22,7 +22,9 @@ class VistaPrincipal(QMainWindow):
         # boton del .ui -> clave del modulo. Para cada modulo nuevo: definir su boton
         # en frm_principal.ui dentro de qfrmModulos (checkable) y agregar aqui una
         # entrada, p. ej. {self.ui.qbtnEmpleados: "empleados"}. Nada se crea en codigo.
-        self._sidebar_botones: dict[QPushButton, str] = {}
+        self._sidebar_botones: dict[QPushButton, str] = {
+            self.ui.qbtnConversionRelojes: "conversion_relojes",
+        }
         self.ui.qbtnTema.clicked.connect(self.tema_solicitado)
         self.ui.qbtnSalir.clicked.connect(self.salir_solicitado)
         self.conectar_sidebar()
@@ -36,6 +38,13 @@ class VistaPrincipal(QMainWindow):
         """Marca como activo el boton del modulo `clave` (ninguno si es None)."""
         for boton, clave_boton in self._sidebar_botones.items():
             boton.setChecked(clave_boton == clave)
+
+    def agregar_pagina(self, pagina: QWidget) -> None:
+        """Agrega la pagina de un modulo al area central (la crea el controlador al abrirlo)."""
+        self.ui.qstwPaginas.addWidget(pagina)
+
+    def mostrar_pagina(self, pagina: QWidget) -> None:
+        self.ui.qstwPaginas.setCurrentWidget(pagina)
 
     def mostrar_inicio(self) -> None:
         self.ui.qstwPaginas.setCurrentWidget(self.ui.qwdInicio)
