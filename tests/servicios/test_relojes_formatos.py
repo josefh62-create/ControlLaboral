@@ -248,3 +248,36 @@ def test_csv_tarjetas_de_punta_a_punta_y_original_intacto(tmp_path):
     r = conversion.convertir_archivo(p)
     assert r.formato == TARJETAS and len(r.checadas) == 2
     assert p.read_bytes() == antes
+
+
+# ---------- tarjetas: salida anterior, fechas en celdas, filas tras 'Horas totales' ----------
+def test_tarjetas_salida_anterior_a_la_entrada_se_rechaza_sin_adivinar():
+    b = bloque_tarjeta("20261118-20261124", "ANA (1)", [
+        ["X", "20261118", "22:00", "06:00"],
+        ["J", "20261119", "08:00", "08:00"]])
+    r = _convertir(tarjeta([b]), TARJETAS)
+    assert len(r.rechazadas) == 1 and "salida anterior a la entrada" in r.rechazadas[0].motivo
+    assert "medianoche" in r.rechazadas[0].motivo
+    assert [c.fecha_hora for c in r.checadas] == [datetime(2026, 11, 19, 8), datetime(2026, 11, 19, 8)]
+
+
+def test_tarjetas_datetime_con_otra_fecha_se_rechaza_y_hora_pura_se_acepta():
+    b = bloque_tarjeta("20261118-20261124", "ANA (1)", [
+        ["X", "20261118", datetime(2026, 11, 19, 8, 0), time(16, 0)],
+        ["J", "20261119", datetime(1899, 12, 30, 8, 0), datetime(1899, 12, 31, 16, 0)],
+        ["V", "20261120", datetime(2026, 11, 20, 8, 0), None]])
+    r = _convertir(tarjeta([b]), TARJETAS)
+    assert [x.fila for x in r.rechazadas] == [6]
+    assert "fecha" in r.rechazadas[0].motivo
+    assert [c.fecha_hora for c in r.checadas] == [
+        datetime(2026, 11, 19, 8), datetime(2026, 11, 19, 16), datetime(2026, 11, 20, 8)]
+
+
+def test_tarjetas_filas_con_checadas_tras_horas_totales_se_rechazan():
+    b1 = bloque_tarjeta("20261118-20261124", "ANA (1)", [["X", "20261118", "08:00", "16:00"]])
+    huerfana = ["X", "20261119", "09:00", "17:00", None, None, None, None]
+    b2 = bloque_tarjeta("20261118-20261124", "LUIS (2)", [["X", "20261118", "08:00", "16:00"]])
+    r = _convertir(tarjeta([b1, [huerfana], b2]), TARJETAS)
+    assert len(r.rechazadas) == 1 and "Horas totales" in r.rechazadas[0].motivo
+    assert len(r.checadas) == 4
+    assert r.filas_leidas == 3

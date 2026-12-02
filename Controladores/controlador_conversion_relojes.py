@@ -147,9 +147,21 @@ class ControladorConversionRelojes(ControladorBase):
                 return
             destino = Path(elegido)
             if destino.suffix.lower() != ".xlsx":
+                # La ruta final no la vio el dialogo: si ya existe, se pregunta (No por defecto).
                 destino = destino.with_name(destino.name + ".xlsx")
-            # El dialogo ya pidio confirmar si el archivo existia; el servicio nunca
-            # sobrescribe un original aunque se pida.
+                if destino.exists() and not self.vista.confirmar_sobrescribir(destino.name):
+                    return
+            # Si el dialogo devolvio la ruta .xlsx completa, su propia confirmacion cuenta.
+            # El servicio nunca sobrescribe un original aunque se pida.
+            cambiados = self._archivos_cambiados()
+            if cambiados:
+                self._recalcular()
+                self.vista.mostrar_mensaje(
+                    "Los archivos cambiaron",
+                    "Desde que se leyeron cambió o dejó de poder leerse: "
+                    + ", ".join(cambiados) + ".\nSe volvieron a leer los archivos. Revise "
+                    "los resultados y vuelva a generar.", "aviso")
+                return
             ruta = exportador.exportar(c, destino, empresa, sobrescribir=destino.exists())
         except ErrorReloj as e:
             self.vista.mostrar_mensaje("No se generó el archivo", str(e), "error")
@@ -170,6 +182,18 @@ class ControladorConversionRelojes(ControladorBase):
         self._mostrar()
 
     # ---------- internos ----------
+    def _archivos_cambiados(self) -> list[str]:
+        """Nombres de los originales cuyo contenido ya no coincide con lo consolidado."""
+        cambiados = []
+        for inf in self._consolidado.informes:
+            try:
+                igual = bool(inf.sha256) and lector.hash_archivo(inf.ruta) == inf.sha256
+            except Exception:  # noqa: BLE001 - ilegible cuenta como cambiado
+                igual = False
+            if not igual:
+                cambiados.append(inf.archivo)
+        return cambiados
+
     def _lista_cambio(self) -> None:
         """La lista cambio: la aceptacion de filas rechazadas se reinicia."""
         self._aceptar_rechazos = False

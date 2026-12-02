@@ -13,7 +13,7 @@ etiqueta). Bloque: 'Periodo de pago' / 'Empleado' / encabezados / dias / 'Horas 
 - Cualquier fila con hora o fecha ilegible se rechaza completa, con motivo.
 """
 import re
-from datetime import datetime
+from datetime import date, datetime
 
 from Servicios.Relojes.celdas import (es_vacio, interpretar_fecha_compacta, interpretar_hora,
                                       normalizar_nombre, texto)
@@ -30,6 +30,8 @@ _TITULO = ("tarjetas horarias", "timecard")
 _RE_NOMBRE_NUM = re.compile(r"^(.+?)\s*\((\d+)\)\s*$", re.DOTALL)
 _RE_PERIODO = re.compile(r"^(\d{8})-(\d{8})$|^(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})$")
 _ANCHO_BUSQUEDA = 9
+# Fechas base de Excel para una hora sin fecha (1900-01-00 no existe como datetime).
+_BASES_HORA_PURA = (date(1899, 12, 30), date(1899, 12, 31))
 
 
 def _a(hoja, n):
@@ -82,20 +84,40 @@ def _nombre_numero(hoja, n):
     return None, None
 
 
+def _es_fila_periodo(fila):
+    return any(isinstance(v, str) and _RE_PERIODO.match(v.strip()) for v in fila[:_ANCHO_BUSQUEDA])
+
+
+def _hora_de_celda(v, fecha):
+    """Hora de la celda; un datetime con fecha propia distinta de la de la fila se rechaza."""
+    if isinstance(v, datetime) and v.date() not in _BASES_HORA_PURA and v.date() != fecha:
+        raise ValueError(f"la celda trae la fecha {v:%Y-%m-%d} y la fila es del "
+                         f"{fecha:%Y-%m-%d}; revise el archivo")
+    return interpretar_hora(v)
+
+
 def convertir(hoja):
     res = Conversion(periodo_declarado=_periodos(hoja))
     en_bloque = False
+    tras_total = False
     nombre = numero = fecha_actual = None
     for n in range(1, len(hoja.filas) + 1):
         a = _a(hoja, n)
         if a in _EMPLEADO:
-            en_bloque, fecha_actual = True, None
+            en_bloque, fecha_actual, tras_total = True, None, False
             nombre, numero = _nombre_numero(hoja, n)
             continue
         if not en_bloque:
+            fila = hoja.filas[n - 1]
+            if (tras_total and not _es_fila_periodo(fila) and not _es_encabezado(hoja, n)
+                    and not (es_vacio(hoja.celda(n, 3)) and es_vacio(hoja.celda(n, 4)))):
+                res.filas_leidas += 1
+                res.rechazadas.append(FilaRechazada(
+                    n, "la fila trae checadas después de 'Horas totales' y fuera del bloque "
+                       "de un empleado; no se convierte, revise el archivo"))
             continue
         if any(a.startswith(t) for t in _TOTAL):
-            en_bloque = False
+            en_bloque, tras_total = False, True
             continue
         if all(es_vacio(v) for v in hoja.filas[n - 1]) or _es_encabezado(hoja, n):
             continue
@@ -118,7 +140,11 @@ def convertir(hoja):
                 raise ValueError(error_fecha)
             if fecha_actual is None:
                 raise ValueError("sin fecha: no hay fecha previa en el bloque del empleado")
-            horas = [interpretar_hora(v) for v in (entrada, salida) if not es_vacio(v)]
+            horas = [_hora_de_celda(v, fecha_actual) for v in (entrada, salida)
+                     if not es_vacio(v)]
+            if len(horas) == 2 and horas[1] < horas[0]:
+                raise ValueError("salida anterior a la entrada: posible turno que cruza la "
+                                 "medianoche; revise")
         except ValueError as e:
             res.rechazadas.append(FilaRechazada(n, str(e)))
             continue

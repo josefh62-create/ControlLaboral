@@ -459,3 +459,60 @@ def test_ui_compila_y_el_py_generado_esta_al_dia(tmp_path):
         generado = (RAIZ / "Vistas" / f"frm_{modulo}.py").read_text(encoding="utf-8")
         assert generado.splitlines() == salida.read_text(encoding="utf-8").splitlines(), \
             f"frm_{modulo}.py esta desactualizado: ejecute compilar_ui.bat"
+
+
+# ---------- correcciones: confirmacion del .xlsx agregado y archivos que cambian ----------
+def test_xlsx_agregado_que_ya_existe_pide_confirmacion_y_por_defecto_no(pantalla, tmp_path):
+    vista, _, dlg = pantalla
+    _agregar(pantalla, _planta(tmp_path))
+    vista.ui.qledEmpresa.setText("B")
+    existente = tmp_path / "salida.xlsx"
+    existente.write_bytes(b"previo")
+    dlg.destino = tmp_path / "salida"
+    preguntas = []
+    vista.confirmar_sobrescribir = lambda nombre: preguntas.append(nombre) or False
+    vista.ui.qbtnGenerar.click()
+    assert preguntas == ["salida.xlsx"] and existente.read_bytes() == b"previo"
+    vista.confirmar_sobrescribir = lambda nombre: True
+    vista.ui.qbtnGenerar.click()
+    assert existente.read_bytes() != b"previo" and dlg.mensajes[-1][0] == "info"
+
+
+def test_ruta_completa_xlsx_no_vuelve_a_preguntar(pantalla, tmp_path):
+    vista, _, dlg = pantalla
+    _agregar(pantalla, _planta(tmp_path))
+    vista.ui.qledEmpresa.setText("B")
+    existente = tmp_path / "g.xlsx"
+    existente.write_bytes(b"previo")
+    dlg.destino = existente
+    vista.confirmar_sobrescribir = lambda nombre: pytest.fail("no debe preguntar")
+    vista.ui.qbtnGenerar.click()
+    assert dlg.mensajes[-1][0] == "info"
+
+
+def test_archivo_que_cambia_antes_de_exportar_no_se_exporta(pantalla, tmp_path):
+    vista, _, dlg = pantalla
+    p = _planta(tmp_path)
+    _agregar(pantalla, p)
+    vista.ui.qledEmpresa.setText("B")
+    escribir_xlsx(p, {"Ver Fichaje": filas_fichaje([("9", "NUEVO", "11/19/2026", "07:00:00")])})
+    dlg.destino = tmp_path / "g.xlsx"
+    vista.ui.qbtnGenerar.click()
+    assert not dlg.destino.exists()
+    nivel, _, texto = dlg.mensajes[-1]
+    assert nivel == "aviso" and "SEM-48.xlsx" in texto and "generar" in texto.lower()
+    assert vista.ui.qlblChecadasValor.text() == "1"          # pantalla refrescada
+    dlg.mensajes.clear()
+    vista.ui.qbtnGenerar.click()                              # ahora si coincide
+    assert dlg.destino.is_file() and dlg.mensajes[-1][0] == "info"
+
+
+def test_archivo_que_desaparece_antes_de_exportar_no_se_exporta(pantalla, tmp_path):
+    vista, _, dlg = pantalla
+    p = _planta(tmp_path)
+    _agregar(pantalla, p)
+    vista.ui.qledEmpresa.setText("B")
+    p.unlink()
+    dlg.destino = tmp_path / "g.xlsx"
+    vista.ui.qbtnGenerar.click()
+    assert not dlg.destino.exists() and dlg.mensajes[-1][0] == "aviso"

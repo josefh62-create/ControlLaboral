@@ -53,7 +53,8 @@ Rutas: todas delegadas (2+ archivos no triviales).
 Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main` (ya elegida). Commits locales, **sin push** (propietario, 02/12/2026). Pronóstico ~1 100 líneas con pruebas: un PR por tarea. RDD: off.
 
 ## Preguntas abiertas
-- Ninguna (D5 resuelta).
+- D5 resuelta.
+- Pregunta del propietario (D4 del verificador, no se cambió): un Fichaje con una salida de madrugada posterior al último día declarado del periodo (turno que cruza la medianoche el último día) hoy bloquea como `PERIODOS_DISTINTOS`. ¿Debe tolerarse esa madrugada (p. ej. un día de gracia) o seguir bloqueando?
 
 ## Progreso
 - 02/12/2026: documento creado. Línea base: 1 200 passed, 2 skipped. V1 sin cambios.
@@ -67,6 +68,8 @@ Rama `feat/e3a-conversion-relojes` sobre `feat/e1-composicion`; `stacked-to-main
 - Verificación T3: línea base 1 319 passed, 1 skipped; al final `pytest -q -W error`: 1 350 passed, 1 skipped (25 pruebas nuevas en `tests/ui/test_conversion_relojes_ui.py`, incluida la comprobación de que el `.py` generado coincide con el `.ui` y los cambios de tema con la página abierta; `test_arranque` construye la ventana). Capturas `QWidget.grab` sin mostrar la ventana, claro y oscuro, con datos sintéticos (fuera del repo). `git status` de V1 sin cambios.
 - Decisiones de T3: prefijo `qled` para el campo de empresa (documento maestro §5.2); la hoja se elige junto con el formato en el combo («formato (hoja 'X')»); en la tabla el período se abrevia («18/11 al 24/11/2026») y el resumen lo muestra completo; sin íconos nuevos (no se copió nada de ControlDeAlmacen).
 - Brechas T3: no se probó con los archivos reales de BATAB desde la pantalla (la verificación real fue por servicio, en T2); el diálogo nativo de guardar/abrir y la apariencia en Windows real quedan para la prueba manual del propietario; la casilla marcada se dibuja como punto (sin imagen) por la regla de QSS sin recursos.
+
+- 02/12/2026: corrección acotada tras verificación independiente (TDD: RED observado, luego GREEN; `pytest -q -W error`: 1 357 passed, 1 skipped, antes 1 350). D1: en tarjetas horarias una salida anterior a la entrada se rechaza («posible turno que cruza la medianoche; revise»), igual se conserva; un datetime con fecha distinta a la de la fila se rechaza (hora pura con base 1899-12-30/31 se acepta). D2: filas con checadas tras «Horas totales» y fuera de un bloque se rechazan y cuentan en `filas_leidas` (vacías, encabezados y de periodo se ignoran). D3: si se agrega `.xlsx` y ese archivo existe, `confirmar_sobrescribir` (inyectable, No por defecto) decide; con la ruta `.xlsx` completa vale la confirmación del diálogo. D5: antes de exportar se recalcula el SHA-256 de cada original; si cambió o no se lee, no se exporta, se vuelve a consolidar, se refresca la pantalla y se avisa cuál archivo cambió.
 
 ## Siguiente paso
 Prueba manual del propietario con los tres relojes de BATAB; después E3 (BD, lotes, deduplicación) o la siguiente tarea que indique el propietario.

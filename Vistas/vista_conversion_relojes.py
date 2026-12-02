@@ -91,6 +91,14 @@ class VistaConversionRelojes(QWidget):
         caja = QMessageBox(icono, titulo, texto, QMessageBox.StandardButton.Ok, self)
         caja.exec()
 
+    def confirmar_sobrescribir(self, nombre: str) -> bool:
+        """Pregunta si se reemplaza un archivo existente (No por defecto)."""
+        r = QMessageBox.question(
+            self, "El archivo ya existe", f"Ya existe «{nombre}». ¿Desea reemplazarlo?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        return r == QMessageBox.StandardButton.Yes
+
     # ---------- lectura ----------
     def filas_seleccionadas(self) -> list[int]:
         modelo = self.ui.qtblArchivos.selectionModel()
